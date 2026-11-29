@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import app.models.user  # noqa: F401 - register models with Base metadata
+from app.api.routes_admin_bootstrap import router as admin_bootstrap_router
 from app.api.routes_admin_reports import router as admin_reports_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_rooms import router as rooms_router
@@ -39,6 +40,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(admin_bootstrap_router)
 app.include_router(admin_reports_router)
 app.include_router(rooms_router)
 app.include_router(voice_router)

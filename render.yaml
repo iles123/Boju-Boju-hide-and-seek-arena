@@ -17,6 +17,8 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: ADMIN_BOOTSTRAP_SECRET
+        sync: false
       - key: CORS_ORIGINS
         value: https://boju-boju-web.onrender.com
       - key: WEB_BASE_URL
