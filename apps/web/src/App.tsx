@@ -1,8 +1,10 @@
-﻿import { useEffect } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { playSfx } from "./lib/sound";
 import { useGameStore } from "./game/store";
 import { NavBar } from "./components/NavBar";
+import { MusicToggle } from "./components/MusicToggle";
+import { SfxToggle } from "./components/SfxToggle";
 import { SplashScreen } from "./components/SplashScreen";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
@@ -17,6 +19,16 @@ import RoomPage from "./pages/RoomPage";
 import PlayGreyboxPage from "./pages/PlayGreyboxPage";
 
 function App() {
+  const [booting, setBooting] = useState(true);
+  const finishSplash = useCallback(() => setBooting(false), []);
+
+  useEffect(() => {
+    if (!booting) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [booting]);
+
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if ((event.target as HTMLElement | null)?.closest?.("button")) playSfx("click");
@@ -34,9 +46,11 @@ function App() {
     });
   }, []);
 
+  if (booting) return <SplashScreen onDone={finishSplash} />;
+
   return (
     <>
-      <SplashScreen />
+      <div className="mobile-audio-dock"><MusicToggle /><SfxToggle /></div>
       <NavBar />
       <Routes>
         <Route path="/" element={<LandingPage />} />

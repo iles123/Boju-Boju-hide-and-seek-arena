@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, getWsBase, type Room } from "../lib/api";
+import { api, getWsBase, type Room, type RoomPlayer } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { RoomArena } from "../game/RoomArena";
 import { useGameStore } from "../game/store";
@@ -47,6 +47,13 @@ export default function RoomPage() {
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const arenaShellRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!inArena) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [inArena]);
 
   const myPlayer = useMemo(() => room?.players.find((p) => p.user_id === user?.id) ?? null, [room, user?.id]);
 
@@ -329,6 +336,15 @@ export default function RoomPage() {
     send("room.team_pref", { team });
   }
 
+  function roleLabel(p: RoomPlayer) {
+    if (p.is_spectator) return "Spectating";
+    return p.team === "seeker" ? "Hunter" : p.team === "hider" ? "Chameleon" : (p.team || "Chameleon");
+  }
+
+  function prefLabel(p: RoomPlayer) {
+    return !p.preferred_team || p.preferred_team === "auto" ? "Auto" : p.preferred_team === "seeker" ? "Hunter" : "Chameleon";
+  }
+
   async function copyInvite() {
     const link = `${window.location.origin}/rooms/${roomId}`;
     try {
@@ -349,6 +365,17 @@ export default function RoomPage() {
   const phase = room?.phase || "lobby";
   const roundActive = phase === "hiding" || phase === "seeking" || phase === "ended" || (room?.status === "starting");
   const needsPasswordRetry = error?.toLowerCase().includes("password");
+  const voicePanel = room && user ? (
+    <RoomVoice
+      roomId={roomId}
+      selfId={user.id}
+      username={user.username}
+      userIds={room.players.filter((p) => p.connected).map((p) => p.user_id)}
+      send={send}
+      signals={voiceSignals}
+      epoch={connectionEpoch}
+    />
+  ) : null;
 
   return (
     <div className="page">
@@ -368,17 +395,7 @@ export default function RoomPage() {
         {error && <p className="error">{error}</p>}
         {copyMsg && <p className="info">{copyMsg}</p>}
         {roundEvent && <p className="info">{roundEvent}</p>}
-        {room && user && (
-          <RoomVoice
-            roomId={roomId}
-            selfId={user.id}
-            username={user.username}
-            userIds={room.players.filter((p) => p.connected).map((p) => p.user_id)}
-            send={send}
-            signals={voiceSignals}
-            epoch={connectionEpoch}
-          />
-        )}
+        {!inArena && voicePanel}
 
         {needsPasswordRetry && (
           <div className="row">
@@ -403,7 +420,7 @@ export default function RoomPage() {
               <div><strong>Visibility:</strong> {room.is_public ? "Public" : "Private"} {room.has_password ? "(password)" : ""}</div>
               <div><strong>Host:</strong> {room.players.find(p => p.is_host)?.username ?? "-"}</div>
               <div><strong>Phase:</strong> {phase}{room.winner_team ? ` (winner: ${room.winner_team === "seekers" ? "Hunters" : room.winner_team === "hiders" ? "Chameleons" : room.winner_team})` : ""}{room.phase_ends_at ? ` (until ${new Date(room.phase_ends_at).toLocaleTimeString()})` : ""}</div>
-              <div><strong>Your role:</strong> {myPlayer?.team === "seeker" ? "Hunter" : myPlayer?.team === "hider" ? "Chameleon" : (myPlayer?.is_spectator ? "spectator" : "-")}{myPlayer && myPlayer.alive === false ? " (caught)" : ""}</div>
+              <div><strong>Your role:</strong> {myPlayer ? `${roleLabel(myPlayer)} · prefers ${prefLabel(myPlayer)}` : "-"}{myPlayer && myPlayer.alive === false ? " (caught)" : ""}</div>
             </div>
             <div className="row">
               {myPlayer && !myPlayer.is_spectator && room.status === "lobby" && phase === "lobby" && (
@@ -427,7 +444,9 @@ export default function RoomPage() {
             <p className="muted small">Two players to start.</p>
 
             {inArena && (
-              <div ref={arenaShellRef} className="arena-shell" style={{ height: "min(70vh, 620px)", minHeight: 420, borderRadius: 8, overflow: "hidden", border: "1px solid #334155", position: "relative" }}>
+              <div ref={arenaShellRef} className="arena-shell mobile-arena" style={{ height: "min(70vh, 620px)", minHeight: 420, borderRadius: 8, overflow: "hidden", border: "1px solid #334155", position: "relative" }}>
+                <button className="arena-exit" aria-label="Exit arena" onClick={exitArena}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></svg></button>
+                <div className="arena-voice-dock">{voicePanel}</div>
                 <RoomArena room={room} meId={user?.id || ""} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} scores={scores} shimmerIds={shimmerIds} shots={shots} notice={roundEvent} latency={latencyMs} send={send} />
               </div>
             )}
@@ -439,7 +458,7 @@ export default function RoomPage() {
                   <div>
                     <strong>{p.username}</strong>
                     <div className="muted small">
-                      {p.is_host ? "Host" : "Player"} · {p.is_spectator ? "Spectating" : (p.is_ready ? "Ready" : "Waiting")} · {(p.team === "seeker") ? "Hunter" : (p.team === "hider" ? "Chameleon" : (p.team || "Chameleon"))}{p.alive === false ? " · out" : ""}
+                      {p.is_host ? "Host" : "Player"} · {p.is_spectator ? "Spectating" : (p.is_ready ? "Ready" : "Waiting")} · {roleLabel(p)} · prefers {prefLabel(p)}{p.alive === false ? " · out" : ""}
                     </div>
                   </div>
                   <div className="muted small">{p.user_id === user?.id ? "You" : ""}</div>

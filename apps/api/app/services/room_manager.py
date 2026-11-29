@@ -411,12 +411,16 @@ class RoomManager:
             # assign teams (respect lobby preferences when possible, keep balance)
             seekers_count = 1 if len(active) < 8 else 2
             seekers: list[RoomPlayer] = []
-            pref_seekers = [p for p in active if getattr(p, "preferred_team", "auto") == "seeker"]
-            random.shuffle(pref_seekers)
+            pref_seekers = sorted(
+                [p for p in active if getattr(p, "preferred_team", "auto") == "seeker"],
+                key=lambda p: p.joined_at,
+            )
             seekers.extend(pref_seekers[:seekers_count])
             if len(seekers) < seekers_count:
-                remaining_seek = [p for p in active if p not in seekers and getattr(p, "preferred_team", "auto") != "hider"]
-                random.shuffle(remaining_seek)
+                remaining_seek = sorted(
+                    [p for p in active if p not in seekers and getattr(p, "preferred_team", "auto") != "hider"],
+                    key=lambda p: p.joined_at,
+                )
                 for p in remaining_seek:
                     if len(seekers) >= seekers_count:
                         break

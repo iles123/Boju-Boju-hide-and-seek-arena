@@ -12,7 +12,7 @@ import { SpectatorRig } from "./components/SpectatorRig";
 import { MouseLook } from "./MouseLook";
 import { VirtualControls } from "./VirtualControls";
 import { useGameStore, type HiderPose } from "./store";
-import { camoLabel, canvasFromDataUrl, computeCamoScore, createRegionTextures, getDisguiseKind, getDisguises, getPose, getSizeScale, POSES, SIZES, type HiderSize } from "./paint";
+import { camoLabel, canvasFromDataUrl, computeCamoScore, createRegionTextures, disguiseKindForPose, getDisguises, getPose, getSizeScale, POSES, SIZES, type HiderSize } from "./paint";
 import { PaintPanel, EyedropperSampler } from "./PaintPanel";
 
 type RemoteState = {
@@ -57,54 +57,7 @@ function poseOffset(pose: string) {
 }
 
 function CamouflageFormRemote({ pose, color, locked, camoScore = 0 }: { pose: string; color: string; locked: boolean; camoScore?: number }) {
-  const g = useRef<THREE.Group>(null);
-  const t = useRef(Math.random() * 10);
-  useFrame((_, dt) => {
-    t.current += dt;
-    if (!g.current) return;
-    const wobble = locked ? Math.sin(t.current * 2.2) * (0.008 - camoScore / 22000) : Math.sin(t.current * 1.8) * 0.015;
-    g.current.scale.setScalar(1 + wobble);
-  });
-  const emissive = locked ? color : "#000000";
-  const ei = locked ? 0.12 : 0;
-  const disguiseKind = getDisguiseKind(pose);
-  if (disguiseKind) {
-    return <FoldedDisguise kind={disguiseKind} paintColor={color} locked={locked} camoScore={camoScore} />;
-  }
-  const shape = getPose(pose).camoShape;
-  if (shape === "prone") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.22, 0]}><boxGeometry args={[1.1, 0.35, 1.1]} /><meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} roughness={0.85} /></mesh>
-      </group>
-    );
-  }
-  if (shape === "tuck" || shape === "lean") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.65, 0]}><cylinderGeometry args={[0.32, 0.38, 1.2, 12]} /><meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} roughness={0.8} /></mesh>
-      </group>
-    );
-  }
-  if (shape === "crouch") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.38, 0]}><boxGeometry args={[0.78, 0.68, 0.78]} /><meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} roughness={0.85} /></mesh>
-      </group>
-    );
-  }
-  if (shape === "wide") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.62, 0]}><boxGeometry args={[1.05, 1.05, 0.7]} /><meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} roughness={0.82} /></mesh>
-      </group>
-    );
-  }
-  return (
-    <group ref={g}>
-      <mesh castShadow position={[0, 0.62, 0]}><boxGeometry args={[0.74, 1.05, 0.74]} /><meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={ei} roughness={0.82} /></mesh>
-    </group>
-  );
+  return <FoldedDisguise kind={disguiseKindForPose(pose)} paintColor={color} locked={locked} camoScore={camoScore} />;
 }
 
 

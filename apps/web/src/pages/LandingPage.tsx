@@ -135,7 +135,7 @@ export default function LandingPage() {
       <div className="landing-content">
         <section className="hero card huntseek-hero landing-hero">
           <div className="hero-copy">
-            <div className="hero-badge">Lagos hide &amp; seek</div>
+            <div className="hero-badge">Hide &amp; seek</div>
             <h1>BOJU BOJU</h1>
             <p className="hero-lead">Blend in. Hunt friends. Own the city.</p>
             <div className="feature-pills">

@@ -119,3 +119,21 @@ def test_whistle_delays_next_automatic_whistle():
         assert room.whistle_next_at is not None
 
     asyncio.run(scenario())
+
+
+def test_team_preferences_are_honored():
+    manager = RoomManager()
+
+    async def scenario():
+        room = await manager.create_room("Team Test", True, None, "host", "Host")
+        room_id = room["id"]
+        await manager.join_room(room_id, "p1", "Preferred Hunter", None, False)
+        await manager.set_team_preference(room_id, "p1", "seeker")
+        await manager.set_team_preference(room_id, "host", "hider")
+        await manager.start_room(room_id, "host")
+
+        detail = manager.rooms[room_id]
+        assert detail.players["p1"].team == "seeker"
+        assert detail.players["host"].team == "hider"
+
+    asyncio.run(scenario())

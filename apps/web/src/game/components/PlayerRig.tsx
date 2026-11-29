@@ -4,7 +4,7 @@ import { CapsuleCollider, RigidBody, type RapierRigidBody, useRapier } from "@re
 import * as THREE from "three";
 import { useKeyboardInput } from "../useKeyboardInput";
 import { useGameStore, type HiderPose } from "../store";
-import { canvasFromDataUrl, computeCamoScore, createRegionTextures, getDisguiseKind, getPose, getSizeScale, type BodyRegionId, type DisguiseKind, type RegionTextures } from "../paint";
+import { canvasFromDataUrl, computeCamoScore, createRegionTextures, disguiseKindForPose, getPose, getSizeScale, type BodyRegionId, type DisguiseKind, type RegionTextures } from "../paint";
 
 export type PlayerPose = {
   x: number; y: number; z: number; yaw: number; pitch: number; mode: string; locked: boolean; paintColor: string; tintColor: string; camoScore: number; pose: string; size: string;
@@ -248,7 +248,79 @@ export function FoldedDisguise({ kind, paintColor, paintFor, locked, camoScore =
   );
   const tableLegs: [number, number][] = [[-0.62, -0.5], [0.62, -0.5], [-0.62, 0.5], [0.62, 0.5]];
   let prop: React.ReactNode;
-  if (kind === "plant") {
+  if (kind === "bush") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.3, 0]}>
+          <cylinderGeometry args={[0.16, 0.22, 0.58, 8]} />
+          <meshStandardMaterial {...surf("torso", "#5b3a16")} />
+        </mesh>
+        {[[-0.34, 0.7, 0], [0.32, 0.68, 0.08], [0, 0.86, -0.16], [-0.12, 0.96, 0.18], [0.2, 0.9, -0.1]].map((p, i) => (
+          <mesh key={i} castShadow position={p as [number, number, number]} scale={i % 2 ? [1, 0.85, 1] : [0.9, 1, 0.9]}>
+            <dodecahedronGeometry args={[0.3, 1]} />
+            <meshStandardMaterial color={paintColor} roughness={0.95} />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "stall") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 1.02, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <cylinderGeometry args={[0.92, 0.92, 0.1, 4]} />
+          <meshStandardMaterial color={paintColor} roughness={0.86} />
+        </mesh>
+        {tableLegs.map(([x, z], i) => (
+          <mesh key={i} castShadow position={[x * 0.85, 0.5, z * 0.85]}>
+            <cylinderGeometry args={[0.07, 0.08, 1, 8]} />
+            <meshStandardMaterial {...surf("leg_l")} />
+          </mesh>
+        ))}
+        <mesh castShadow position={[0, 0.42, 0]} scale={[1.05, 0.75, 0.9]}>
+          <sphereGeometry args={[0.46, 14, 10]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "pallet") {
+    prop = (
+      <group>
+        {core}
+        {[0.2, 0.42].map((y) => [-0.26, 0.26].map((z) => (
+          <mesh key={`${y}-${z}`} castShadow position={[0, y, z]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.075, 0.075, 1.05, 6]} />
+            <meshStandardMaterial {...surf("torso", "#7a4b1f")} />
+          </mesh>
+        )))}
+        <mesh castShadow position={[0.1, 0.62, 0]} scale={[1, 0.7, 1]}>
+          <dodecahedronGeometry args={[0.44, 1]} />
+          <meshStandardMaterial {...surf("head")} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "billboard") {
+    prop = (
+      <group>
+        {core}
+        {[-0.32, 0.32].map((x) => (
+          <mesh key={x} castShadow position={[x, 0.6, 0]}>
+            <cylinderGeometry args={[0.07, 0.08, 1.2, 8]} />
+            <meshStandardMaterial {...surf("leg_r", "#64748b")} />
+          </mesh>
+        ))}
+        <mesh castShadow position={[0, 1.18, 0]} scale={[1.3, 0.78, 0.12]}>
+          <sphereGeometry args={[0.78, 14, 10]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh position={[0, 1.18, 0.12]} scale={[1.22, 0.7, 1]}>
+          <torusGeometry args={[0.62, 0.035, 6, 20]} />
+          <meshStandardMaterial color={paintColor} emissive={emissive} emissiveIntensity={emissiveIntensity} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "plant") {
     prop = (
       <group>
         {core}
@@ -390,96 +462,7 @@ export function FoldedDisguise({ kind, paintColor, paintFor, locked, camoScore =
 }
 
 export function CamouflageForm({ pose, paintColor, paintFor, locked, camoScore = 0 }: { pose: HiderPose; paintColor: string; paintFor: PaintFor; locked: boolean; camoScore?: number }) {
-  const g = useRef<THREE.Group>(null);
-  const t = useRef(Math.random() * 10);
-  useFrame((_, dt) => {
-    t.current += dt;
-    if (!g.current) return;
-    const wobble = locked ? Math.sin(t.current * 2.4) * 0.01 : Math.sin(t.current * 1.8) * 0.018;
-    const s = 1 + wobble;
-    g.current.scale.set(s, 1 + (locked ? Math.sin(t.current * 2.1) * 0.008 : wobble), s);
-  });
-  const disguiseKind = getDisguiseKind(pose);
-  if (disguiseKind) {
-    return <FoldedDisguise kind={disguiseKind} paintColor={paintColor} paintFor={paintFor} locked={locked} camoScore={camoScore} />;
-  }
-  const emissive = locked ? paintColor : "#000000";
-  const emissiveIntensity = locked ? 0.12 : 0;
-  const ringOpacity = Math.max(0.04, 0.22 - camoScore / 620);
-  const shape = getPose(pose).camoShape;
-  if (shape === "prone") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.22, 0]}>
-          <boxGeometry args={[1.1, 0.35, 1.1]} />
-          <meshStandardMaterial {...paintFor("torso")} emissive={emissive} emissiveIntensity={emissiveIntensity} roughness={0.85} />
-        </mesh>
-        <mesh castShadow position={[0.15, 0.42, 0.1]}>
-          <sphereGeometry args={[0.12, 12, 12]} />
-          <meshStandardMaterial {...paintFor("head")} roughness={0.7} />
-        </mesh>
-        {locked && <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.45, 0.65, 24]} /><meshBasicMaterial color={paintColor} transparent opacity={ringOpacity} /></mesh>}
-      </group>
-    );
-  }
-  if (shape === "tuck" || shape === "lean") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.65, 0]}>
-          <cylinderGeometry args={[0.32, 0.38, 1.2, 12]} />
-          <meshStandardMaterial {...paintFor("torso")} emissive={emissive} emissiveIntensity={emissiveIntensity} roughness={0.8} />
-        </mesh>
-        <mesh castShadow position={[0, 1.3, 0]}>
-          <sphereGeometry args={[0.2, 12, 12]} />
-          <meshStandardMaterial {...paintFor("head")} roughness={0.75} />
-        </mesh>
-        {locked && <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.3, 0.48, 24]} /><meshBasicMaterial color={paintColor} transparent opacity={ringOpacity} /></mesh>}
-      </group>
-    );
-  }
-  if (shape === "crouch") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.38, 0]}>
-          <boxGeometry args={[0.78, 0.68, 0.78]} />
-          <meshStandardMaterial {...paintFor("torso")} emissive={emissive} emissiveIntensity={emissiveIntensity} roughness={0.85} />
-        </mesh>
-        <mesh castShadow position={[0, 0.78, 0]}>
-          <boxGeometry args={[0.45, 0.16, 0.45]} />
-          <meshStandardMaterial {...paintFor("head")} roughness={0.8} />
-        </mesh>
-        {locked && <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.32, 0.5, 24]} /><meshBasicMaterial color={paintColor} transparent opacity={ringOpacity} /></mesh>}
-      </group>
-    );
-  }
-  if (shape === "wide") {
-    return (
-      <group ref={g}>
-        <mesh castShadow position={[0, 0.62, 0]}>
-          <boxGeometry args={[1.05, 1.05, 0.7]} />
-          <meshStandardMaterial {...paintFor("torso")} emissive={emissive} emissiveIntensity={emissiveIntensity} roughness={0.82} />
-        </mesh>
-        <mesh castShadow position={[0, 1.22, 0.05]}>
-          <sphereGeometry args={[0.16, 12, 12]} />
-          <meshStandardMaterial {...paintFor("head")} roughness={0.7} />
-        </mesh>
-        {locked && <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.4, 0.58, 24]} /><meshBasicMaterial color={paintColor} transparent opacity={ringOpacity} /></mesh>}
-      </group>
-    );
-  }
-  return (
-    <group ref={g}>
-      <mesh castShadow position={[0, 0.62, 0]}>
-        <boxGeometry args={[0.74, 1.05, 0.74]} />
-        <meshStandardMaterial {...paintFor("torso")} emissive={emissive} emissiveIntensity={emissiveIntensity} roughness={0.82} />
-      </mesh>
-      <mesh castShadow position={[0, 1.22, 0.05]}>
-        <sphereGeometry args={[0.16, 12, 12]} />
-        <meshStandardMaterial {...paintFor("head")} roughness={0.7} />
-      </mesh>
-      {locked && <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.34, 0.52, 24]} /><meshBasicMaterial color={paintColor} transparent opacity={ringOpacity} /></mesh>}
-    </group>
-  );
+  return <FoldedDisguise kind={disguiseKindForPose(pose)} paintColor={paintColor} paintFor={paintFor} locked={locked} camoScore={camoScore} />;
 }
 
 function dimsFor(pose: HiderPose, seeker: boolean) {
@@ -626,8 +609,11 @@ export function PlayerRig({
     const vz = smoothVel.current.z;
     rb.setLinvel({ x: vx, y: vel.y, z: vz }, true);
 
-    if (k.jump && grounded && movable && allowJump && (isSeeker || dims.canJump)) {
-      rb.setLinvel({ x: vx, y: 5.35, z: vz }, true);
+    const insideArena = Math.abs(pos.x) < 39 && Math.abs(pos.z) < 39;
+    if (k.jump && grounded && insideArena && movable && allowJump && (isSeeker || dims.canJump)) {
+      rb.setLinvel({ x: vx, y: 4.6, z: vz }, true);
+    } else if (vel.y > 5.2) {
+      rb.setLinvel({ x: vx, y: 5.2, z: vz }, true);
     }
 
     const speedNow = Math.sqrt(vx * vx + vz * vz);

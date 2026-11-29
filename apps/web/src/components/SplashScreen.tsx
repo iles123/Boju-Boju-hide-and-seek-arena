@@ -1,14 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-export function SplashScreen() {
-  const [visible, setVisible] = useState(true);
-
+export function SplashScreen({ onDone }: { onDone?: () => void }) {
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 2600);
+    const timer = window.setTimeout(() => onDone?.(), 2600);
     return () => window.clearTimeout(timer);
-  }, []);
-
-  if (!visible) return null;
+  }, [onDone]);
 
   return (
     <div className="splash-screen" role="status" aria-label="Loading BOJU BOJU">
@@ -16,7 +12,7 @@ export function SplashScreen() {
       <div className="splash-ring ring-one" />
       <div className="splash-ring ring-two" />
       <div className="splash-mark">
-        <span className="splash-eyebrow">LAGOS HIDE &amp; SEEK</span>
+        <span className="splash-eyebrow">HIDE &amp; SEEK</span>
         <strong className="splash-title">bojuboju</strong>
         <span className="splash-subtitle">BLEND IN. HUNT. REPEAT.</span>
       </div>

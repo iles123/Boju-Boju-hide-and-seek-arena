@@ -1,7 +1,7 @@
 {
   "name": "BOJU BOJU Arena",
   "short_name": "BOJU BOJU",
-  "description": "Lagos-inspired multiplayer hunt and seek. Blend, hunt, and outplay your friends.",
+  "description": "Multiplayer hunt and seek. Blend, hunt, and outplay your friends.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "landscape",

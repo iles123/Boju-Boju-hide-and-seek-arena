@@ -53,10 +53,10 @@ export function GameHUD() {
 
   return (
     <div className="game-overlay">
-      <div className="game-topbar huntseek-topbar">
+      <div className="game-topbar huntseek-topbar practice-topbar">
         <div><strong className="brand-pill">Hunt & Seek Practice</strong></div>
-        <div>Mode: {cameraMode} {locked ? "- Blended" : ""}</div>
-        <div>{pointerLocked ? "Mouse locked (Esc to unlock)" : "Desktop: click to lock mouse | Mobile: use on-screen controls"}</div>
+        <div>Mode: {cameraMode}{locked ? " · Blended" : ""}</div>
+        <div>{pointerLocked ? "Mouse locked · Esc to unlock" : "Click to lock · Touch controls"}</div>
       </div>
       <div className="game-crosshair">+</div>
       {locked && <div className="game-locked">BLENDED / CAMOUFLAGED</div>}
