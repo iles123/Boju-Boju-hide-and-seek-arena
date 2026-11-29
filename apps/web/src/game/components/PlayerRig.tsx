@@ -4,7 +4,7 @@ import { CapsuleCollider, RigidBody, type RapierRigidBody, useRapier } from "@re
 import * as THREE from "three";
 import { useKeyboardInput } from "../useKeyboardInput";
 import { useGameStore, type HiderPose } from "../store";
-import { canvasFromDataUrl, computeCamoScore, createRegionTextures, getPose, getSizeScale, type BodyRegionId, type RegionTextures } from "../paint";
+import { canvasFromDataUrl, computeCamoScore, createRegionTextures, getDisguiseKind, getPose, getSizeScale, type BodyRegionId, type DisguiseKind, type RegionTextures } from "../paint";
 
 export type PlayerPose = {
   x: number; y: number; z: number; yaw: number; pitch: number; mode: string; locked: boolean; paintColor: string; tintColor: string; camoScore: number; pose: string; size: string;
@@ -210,6 +210,185 @@ export function ChameleonHumanoid({ paintFor, motion }: { paintFor: PaintFor; mo
   );
 }
 
+export function FoldedDisguise({ kind, paintColor, paintFor, locked, camoScore = 0 }: { kind: DisguiseKind; paintColor: string; paintFor?: PaintFor; locked: boolean; camoScore?: number }) {
+  const g = useRef<THREE.Group>(null);
+  const t = useRef(Math.random() * 10);
+  useFrame((_, dt) => {
+    t.current += dt;
+    if (!g.current) return;
+    const sway = locked ? Math.sin(t.current * 1.6) * 0.006 : Math.sin(t.current * 2) * 0.015;
+    g.current.rotation.z = sway;
+    g.current.scale.set(1 + sway, 1, 1 + sway);
+  });
+  const emissive = locked ? paintColor : "#000000";
+  const emissiveIntensity = locked ? 0.1 : 0;
+  const surf = (region: BodyRegionId, fallback?: string) => {
+    const base = paintFor ? paintFor(region) : { color: fallback ?? paintColor };
+    return { ...base, emissive, emissiveIntensity, roughness: 0.82 };
+  };
+  const core = (
+    <>
+      <mesh castShadow position={[0, 0.38, 0]} scale={[1.05, 0.55, 0.9]}>
+        <sphereGeometry args={[0.45, 16, 12]} />
+        <meshStandardMaterial {...surf("torso")} />
+      </mesh>
+      <mesh castShadow position={[0.16, 0.68, 0.04]}>
+        <sphereGeometry args={[0.19, 12, 10]} />
+        <meshStandardMaterial {...surf("head")} />
+      </mesh>
+      <mesh castShadow position={[-0.3, 0.28, 0.02]} rotation={[0.2, 0, 0.9]}>
+        <cylinderGeometry args={[0.08, 0.1, 0.5, 8]} />
+        <meshStandardMaterial {...surf("arm_l")} />
+      </mesh>
+      <mesh castShadow position={[0.34, 0.28, -0.02]} rotation={[0.2, 0, -0.9]}>
+        <cylinderGeometry args={[0.08, 0.1, 0.5, 8]} />
+        <meshStandardMaterial {...surf("arm_r")} />
+      </mesh>
+    </>
+  );
+  const tableLegs: [number, number][] = [[-0.62, -0.5], [0.62, -0.5], [-0.62, 0.5], [0.62, 0.5]];
+  let prop: React.ReactNode;
+  if (kind === "plant") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.26, 0]}>
+          <cylinderGeometry args={[0.44, 0.34, 0.52, 10]} />
+          <meshStandardMaterial {...surf("torso", "#7a4b1f")} />
+        </mesh>
+        {[[-0.3, 0.95, 0], [0.28, 0.9, 0.08], [0, 1.08, -0.12], [-0.14, 1.18, 0.16], [0.2, 1.2, -0.1]].map((p, i) => (
+          <mesh key={i} castShadow position={p as [number, number, number]} rotation={[0.35, i * 1.1, 0.45]}>
+            <coneGeometry args={[0.22, 0.72, 7]} />
+            <meshStandardMaterial color={paintColor} roughness={0.9} />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "table") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.62, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <cylinderGeometry args={[0.95, 0.95, 0.12, 4]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        {tableLegs.map(([x, z], i) => (
+          <mesh key={i} castShadow position={[x, 0.3, z]}>
+            <cylinderGeometry args={[0.08, 0.1, 0.58, 8]} />
+            <meshStandardMaterial {...surf("leg_l")} />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "crate") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.5, 0]} scale={[1, 0.72, 1]}>
+          <dodecahedronGeometry args={[0.58, 1]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh castShadow position={[0.18, 0.94, 0.04]} scale={[0.82, 0.75, 0.82]}>
+          <dodecahedronGeometry args={[0.42, 1]} />
+          <meshStandardMaterial {...surf("head")} />
+        </mesh>
+        <mesh position={[0, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.56, 0.045, 6, 16]} />
+          <meshStandardMaterial color={paintColor} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "barrel") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.58, 0]}>
+          <cylinderGeometry args={[0.5, 0.5, 1.1, 14]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        {[0.24, 0.9].map((y) => (
+          <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.51, 0.045, 6, 14]} />
+            <meshStandardMaterial color="#6b4a21" metalness={0.2} />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "vent") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.7, 0]}>
+          <cylinderGeometry args={[0.66, 0.66, 0.22, 16]} />
+          <meshStandardMaterial {...surf("torso", "#94a3b8")} />
+        </mesh>
+        <mesh position={[0, 0.7, 0.13]}>
+          <torusGeometry args={[0.55, 0.05, 8, 18]} />
+          <meshStandardMaterial color={paintColor} emissive={emissive} emissiveIntensity={emissiveIntensity} />
+        </mesh>
+        {[0, 1, 2, 3].map((i) => (
+          <mesh key={i} position={[0, 0.7, 0.16]} rotation={[0, 0, (i * Math.PI) / 2]}>
+            <cylinderGeometry args={[0.05, 0.12, 0.9, 6]} />
+            <meshStandardMaterial color="#64748b" />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "cabinet") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.78, 0]}>
+          <cylinderGeometry args={[0.55, 0.62, 1.45, 6]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh position={[0, 0.98, 0.32]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.4, 0.4, 0.06, 14]} />
+          <meshStandardMaterial color="#111827" emissive={paintColor} emissiveIntensity={0.35} />
+        </mesh>
+        <mesh position={[0, 0.5, 0.34]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.28, 0.05, 6, 14]} />
+          <meshStandardMaterial color={paintColor} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "pillar") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.8, 0]}>
+          <cylinderGeometry args={[0.36, 0.42, 1.5, 12]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        {[0.18, 1.42].map((y) => (
+          <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.4, 0.06, 6, 16]} />
+            <meshStandardMaterial color={paintColor} />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else {
+    prop = (
+      <group>
+        {core}
+        {[[-0.32, 0.3, 0], [0.28, 0.32, -0.1], [0, 0.46, 0.16], [-0.08, 0.6, -0.16]].map((p, i) => (
+          <mesh key={i} castShadow position={p as [number, number, number]} scale={i === 2 ? [0.9, 0.75, 1.1] : [1, 0.85, 0.95]}>
+            <dodecahedronGeometry args={[0.34, 0]} />
+            <meshStandardMaterial {...surf(i % 2 ? "head" : "torso")} roughness={0.95} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group ref={g}>
+      {prop}
+      {locked && <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.43, 0.62, 24]} /><meshBasicMaterial color={paintColor} transparent opacity={Math.max(0.04, 0.22 - camoScore / 620)} /></mesh>}
+    </group>
+  );
+}
+
 export function CamouflageForm({ pose, paintColor, paintFor, locked, camoScore = 0 }: { pose: HiderPose; paintColor: string; paintFor: PaintFor; locked: boolean; camoScore?: number }) {
   const g = useRef<THREE.Group>(null);
   const t = useRef(Math.random() * 10);
@@ -220,6 +399,10 @@ export function CamouflageForm({ pose, paintColor, paintFor, locked, camoScore =
     const s = 1 + wobble;
     g.current.scale.set(s, 1 + (locked ? Math.sin(t.current * 2.1) * 0.008 : wobble), s);
   });
+  const disguiseKind = getDisguiseKind(pose);
+  if (disguiseKind) {
+    return <FoldedDisguise kind={disguiseKind} paintColor={paintColor} paintFor={paintFor} locked={locked} camoScore={camoScore} />;
+  }
   const emissive = locked ? paintColor : "#000000";
   const emissiveIntensity = locked ? 0.12 : 0;
   const ringOpacity = Math.max(0.04, 0.22 - camoScore / 620);

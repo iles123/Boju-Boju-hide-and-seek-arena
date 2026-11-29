@@ -333,9 +333,9 @@ export default function RoomPage() {
     const link = `${window.location.origin}/rooms/${roomId}`;
     try {
       await navigator.clipboard.writeText(link);
-      setCopyMsg("Invite link copied. Share it with friends so they can join this room.");
+      setCopyMsg("Invite link copied.");
     } catch {
-      setCopyMsg(`Share this link/code with friends: ${link} (Room code: ${roomId})`);
+      setCopyMsg(link);
     }
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     copyTimerRef.current = window.setTimeout(() => {
@@ -355,9 +355,9 @@ export default function RoomPage() {
       <section className="card stack">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <div>
-            <h2>Room {room ? `- ${room.name}` : roomId}</h2>
-            <div className="muted small">Status: {status}{room ? ` | Room: ${room.status} | Phase: ${phase}` : ""}</div>
-            <div className="muted small">Room code: <span className="code">{roomId}</span> — share with friends to team up in the same room and play Hunt & Seek against others</div>
+            <h2>{room ? room.name : "Room"}</h2>
+            <div className="muted small">{status}{room ? ` · ${room.status} · ${phase}` : ""}</div>
+            <div className="muted small">Code: <span className="code">{roomId}</span></div>
           </div>
           <div className="row">
             <button className="btn secondary" onClick={() => void copyInvite()}>Copy Invite</button>
@@ -424,7 +424,7 @@ export default function RoomPage() {
               {inArena && <button className="btn secondary" onClick={exitArena}>Exit Arena View</button>}
               <Link className="btn secondary" to="/play">Greybox Sandbox</Link>
             </div>
-            <p className="muted small">Friends vs others: share the room code/link so your group joins the same room, pick preferred roles (Chameleon/Hunter) to coordinate (balanced automatically), then play together against other players. Two players are enough to start — invite a friend and play now.</p>
+            <p className="muted small">Two players to start.</p>
 
             {inArena && (
               <div ref={arenaShellRef} className="arena-shell" style={{ height: "min(70vh, 620px)", minHeight: 420, borderRadius: 8, overflow: "hidden", border: "1px solid #334155", position: "relative" }}>
@@ -439,14 +439,13 @@ export default function RoomPage() {
                   <div>
                     <strong>{p.username}</strong>
                     <div className="muted small">
-                      {p.is_host ? "Host" : "Player"} | {p.is_spectator ? "Spectator" : (p.is_ready ? "Ready" : "Not ready")} | {p.connected ? "Online" : "Disconnected"} | role: {(p.team === "seeker") ? "Hunter" : (p.team === "hider" ? "Chameleon" : (p.team || "Chameleon"))} | pref: {p.preferred_team === "seeker" ? "Hunter" : p.preferred_team === "hider" ? "Chameleon" : (p.preferred_team || "auto")}{p.alive === false ? " | out" : ""}
+                      {p.is_host ? "Host" : "Player"} · {p.is_spectator ? "Spectating" : (p.is_ready ? "Ready" : "Waiting")} · {(p.team === "seeker") ? "Hunter" : (p.team === "hider" ? "Chameleon" : (p.team || "Chameleon"))}{p.alive === false ? " · out" : ""}
                     </div>
                   </div>
                   <div className="muted small">{p.user_id === user?.id ? "You" : ""}</div>
                 </div>
               ))}
             </div>
-            {phase === "lobby" && <p className="muted small">Hunt & Seek: hiding/seeking phases, Chameleons paint & pose to blend in and Hunters tag them. Use preferred roles to team up with friends against others.</p>}
           </>
         )}
       </section>

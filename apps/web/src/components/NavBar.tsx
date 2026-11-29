@@ -2,6 +2,7 @@
 import { useAuth } from "../context/AuthContext";
 import { MusicToggle } from "./MusicToggle";
 import { SfxToggle } from "./SfxToggle";
+import { InstallAppButton } from "./InstallAppButton";
 
 export function NavBar() {
   const { user, logout } = useAuth();
@@ -12,6 +13,7 @@ export function NavBar() {
         <nav className="nav-links">
           <MusicToggle />
           <SfxToggle />
+          <InstallAppButton />
           <NavLink to="/">Home</NavLink>
           <NavLink to="/play">Practice</NavLink>
           {user ? (

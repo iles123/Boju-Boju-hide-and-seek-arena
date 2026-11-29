@@ -13,8 +13,6 @@ const EMPTY_ARENA_STATS: ArenaStats = {
   registered_players: 0,
 };
 
-const MAP_ROTATION = ["MARKET", "WAREHOUSE", "ROOFTOPS", "GARDEN", "ARCADE"];
-
 export function AnimatedGameBg({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`landing-bg ${compact ? "auth-bg" : ""}`} aria-hidden="true">
@@ -24,14 +22,12 @@ export function AnimatedGameBg({ compact = false }: { compact?: boolean }) {
       <div className="bg-orb orb-b" />
       <div className="bg-orb orb-c" />
       <div className="scan-beam" />
-
       <div className="bg-prop prop1" />
       <div className="bg-prop prop2" />
       <div className="bg-prop prop3" />
       <div className="bg-prop prop4" />
       <div className="bg-prop prop5" />
       <div className="bg-prop prop6" />
-
       <div className="bg-actor chameleon cham1">
         <svg viewBox="0 0 120 120" className="actor-svg">
           <ellipse cx="60" cy="70" rx="34" ry="22" className="cham-body" />
@@ -42,7 +38,7 @@ export function AnimatedGameBg({ compact = false }: { compact?: boolean }) {
           <rect x="40" y="84" width="8" height="16" rx="3" className="cham-leg" />
           <rect x="58" y="84" width="8" height="16" rx="3" className="cham-leg" />
         </svg>
-        <span className="actor-tag good">Blending...</span>
+        <span className="actor-tag good">Blending</span>
       </div>
       <div className="bg-actor chameleon cham2 blend">
         <svg viewBox="0 0 120 120" className="actor-svg">
@@ -62,9 +58,8 @@ export function AnimatedGameBg({ compact = false }: { compact?: boolean }) {
           <rect x="46" y="90" width="10" height="28" rx="4" className="hunt-leg" />
           <rect x="64" y="90" width="10" height="28" rx="4" className="hunt-leg" />
         </svg>
-        <span className="actor-tag bad">Hunter scanning</span>
+        <span className="actor-tag bad">Hunting</span>
       </div>
-
       <div className="spark s1" /><div className="spark s2" /><div className="spark s3" /><div className="spark s4" /><div className="spark s5" />
     </div>
   );
@@ -73,7 +68,6 @@ export function AnimatedGameBg({ compact = false }: { compact?: boolean }) {
 function LiveCard({ user }: { user?: User | null }) {
   const [stats, setStats] = useState<ArenaStats>(EMPTY_ARENA_STATS);
   const [syncedAt, setSyncedAt] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     let active = true;
@@ -96,103 +90,38 @@ function LiveCard({ user }: { user?: User | null }) {
     };
   }, []);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   const fmt = (value: number) => value.toLocaleString("en-US");
-  const squadLevel = Math.max(1, Math.floor(Math.sqrt(stats.registered_players + 1)));
-  const hiderWins = user?.stats.wins_as_hider ?? 0;
-  const seekerWins = user?.stats.wins_as_seeker ?? 0;
   const games = user?.stats.games_played ?? 0;
-  const eliminations = user?.stats.eliminations ?? 0;
-  const survivalMinutes = Math.floor((user?.stats.survival_time_seconds ?? 0) / 60);
-  const camoLevel = Math.max(1, Math.floor(Math.sqrt(hiderWins + 1) * 2));
-  const camoProgress = Math.min(100, (hiderWins % 5) * 20);
-  const winRate = games ? Math.round(((hiderWins + seekerWins) / games) * 100) : 0;
-  const hiderShare = stats.players_online > 0 ? Math.round((stats.chameleons_hidden / stats.players_online) * 100) : 50;
-  const hunterShare = 100 - hiderShare;
-  const activeIndex = stats.live_hunts % MAP_ROTATION.length;
-  const dropDate = new Date(now);
-  dropDate.setUTCHours(24, 0, 0, 0);
-  const dropSeconds = Math.max(0, Math.floor((dropDate.getTime() - now) / 1000));
-  const dropLabel = `${String(Math.floor(dropSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((dropSeconds % 3600) / 60)).padStart(2, "0")}:${String(dropSeconds % 60).padStart(2, "0")}`;
-  const missions = [
-    { label: "BLEND MASTER", detail: `${hiderWins} hider wins`, progress: camoProgress, tone: "green" },
-    { label: "SHARP EYES", detail: `${eliminations} tags`, progress: Math.min(100, eliminations * 4), tone: "rose" },
-    { label: "SURVIVOR", detail: `${survivalMinutes}m alive`, progress: Math.min(100, survivalMinutes * 2), tone: "cyan" },
-  ];
+  const wins = (user?.stats.wins_as_hider ?? 0) + (user?.stats.wins_as_seeker ?? 0);
+  const winRate = games ? Math.round((wins / games) * 100) : 0;
 
   return (
-    <section className="live-card" aria-label="Live arena mission control">
+    <section className="live-card" aria-label="Live arena stats">
       <div className="live-card-top">
-        <span className="live-title"><span className="live-pulse" />ARENA COMMAND</span>
-        <span className="live-sync"><span className={syncedAt ? "sync-dot live" : "sync-dot"} />{syncedAt ? `LIVE · ${new Date(syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "CONNECTING"}</span>
+        <span className="live-title"><span className="live-pulse" />LIVE ARENA</span>
+        <span className="live-sync">{syncedAt ? "SYNCED" : "CONNECTING"}</span>
       </div>
       <div className="live-grid">
         <div className="live-metric">
-          <div className="metric-top"><small>LIVE HUNTS</small><span>ROUND</span></div>
+          <small>HUNTS</small>
           <strong>{fmt(stats.live_hunts)}</strong>
-          <div className="meter"><i style={{ width: `${Math.min(100, stats.live_hunts * 18 + stats.hunters_active * 7)}%` }} /></div>
         </div>
         <div className="live-metric">
-          <div className="metric-top"><small>ONLINE</small><span>NOW</span></div>
+          <small>ONLINE</small>
           <strong>{fmt(stats.players_online)}</strong>
-          <div className="meter cyan"><i style={{ width: `${Math.min(100, stats.players_online * 8)}%` }} /></div>
         </div>
         <div className="live-metric">
-          <div className="metric-top"><small>HIDDEN</small><span>CAMO</span></div>
+          <small>HIDDEN</small>
           <strong>{fmt(stats.chameleons_hidden)}</strong>
-          <div className="meter green"><i style={{ width: `${Math.min(100, stats.chameleons_hidden * 11)}%` }} /></div>
         </div>
         <div className="live-metric">
-          <div className="metric-top"><small>LOBBIES</small><span>OPEN</span></div>
+          <small>ROOMS</small>
           <strong>{fmt(stats.open_lobbies)}</strong>
-          <div className="meter amber"><i style={{ width: `${Math.min(100, stats.open_lobbies * 12)}%` }} /></div>
         </div>
       </div>
-      <div className="live-lower">
-        <div className="live-panel">
-          <div className="panel-head"><span>RANK PATH</span><strong>{user ? `CAMO LV ${camoLevel}` : "RECRUIT"}</strong></div>
-          <div className="rank-row">
-            <div className="rank-badge">{user ? camoLevel : 1}</div>
-            <div className="rank-copy">
-              <strong>{user?.profile.display_name || "Guest Scout"}</strong>
-              <small>{games} matches · {winRate}% win rate</small>
-            </div>
-            <div className="drop-clock"><small>NEXT DROP</small><strong>{dropLabel}</strong></div>
-          </div>
-          <div className="level-track"><i style={{ width: `${user ? camoProgress : 0}%` }} /></div>
-          <small className="panel-foot">{user ? `${5 - (hiderWins % 5)} hider wins to next camo level` : "Sign up to start earning camo rank"}</small>
-        </div>
-        <div className="live-panel">
-          <div className="panel-head"><span>ROLE BALANCE</span><strong>SQUAD LV {squadLevel}</strong></div>
-          <div className="role-bars">
-            <div>
-              <div className="role-label"><small>HIDERS</small><strong>{hiderShare}%</strong></div>
-              <div className="meter green"><i style={{ width: `${hiderShare}%` }} /></div>
-            </div>
-            <div>
-              <div className="role-label"><small>HUNTERS</small><strong>{hunterShare}%</strong></div>
-              <div className="meter rose"><i style={{ width: `${hunterShare}%` }} /></div>
-            </div>
-          </div>
-          <div className="map-strip">
-            {MAP_ROTATION.map((map, i) => <span key={map} className={i === activeIndex ? "map-chip active" : "map-chip"}>{map}</span>)}
-          </div>
-        </div>
-      </div>
-      <div className="mission-board">
-        <div className="board-head"><strong>MISSION BOARD</strong><span>PLAYER OBJECTIVES</span></div>
-        <div className="mission-grid">
-          {missions.map((mission) => (
-            <div className="mission" key={mission.label}>
-              <div className="mission-head"><strong>{mission.label}</strong><small>{mission.detail}</small></div>
-              <div className={`meter ${mission.tone}`}><i style={{ width: `${mission.progress}%` }} /></div>
-            </div>
-          ))}
-        </div>
+      <div className="live-foot">
+        <span>{user ? `${games} games · ${winRate}% wins` : "Sign in to track your run"}</span>
+        <Link to="/lobby">Open lobby</Link>
       </div>
     </section>
   );
@@ -205,47 +134,42 @@ export default function LandingPage() {
       <AnimatedGameBg />
       <div className="landing-content">
         <section className="hero card huntseek-hero landing-hero">
-          <div className="hero-badge">Boju-Boju Hunt & Seek</div>
-          <h1>BOJU BOJU: Hunt & Seek</h1>
-          <p className="hero-lead">Paint. Pose. Blend in. Don’t get caught.</p>
-          <p className="muted">inspired 3D multiplayer hide-and-seek. Play as a <strong>Chameleon</strong> to paint your colors, pick a disguise pose, and blend into the arena — or as a <strong>Hunter</strong> to seek and tag anything suspicious.</p>
-
-          <div className="feature-pills">
-            <span className="pill">🎨 Paint & Camouflage</span>
-            <span className="pill">🧱 Pose & Blend</span>
-            <span className="pill">🔍 Hunt & Tag</span>
-            <span className="pill">👥 Friends vs Others</span>
-            <span className="pill">📱 Mobile + Desktop</span>
+          <div className="hero-copy">
+            <div className="hero-badge">Lagos hide &amp; seek</div>
+            <h1>BOJU BOJU</h1>
+            <p className="hero-lead">Blend in. Hunt friends. Own the city.</p>
+            <div className="feature-pills">
+              <span className="pill">PAINT</span>
+              <span className="pill">POSE</span>
+              <span className="pill">HUNT</span>
+              <span className="pill">TEAM UP</span>
+            </div>
+            <div className="stack hero-actions">
+              <div className="row">
+                <Link className="btn" to={user ? "/lobby" : "/signup"}>{user ? "Play now" : "Create account"}</Link>
+                <Link className="btn secondary" to="/play">Practice</Link>
+                {!user && <Link className="btn secondary" to="/signin">Sign in</Link>}
+              </div>
+              <span className="muted small">{user ? `Signed in as ${user.username}.` : "No account needed for practice."}</span>
+            </div>
           </div>
-
-          <LiveCard user={user} />
-
-          {user ? (
-            <div className="stack hero-actions">
-              <p>Signed in as <strong>{user.username}</strong>. Ready to blend in?</p>
-              <div className="row">
-                <Link className="btn" to="/lobby">Play Hunt & Seek</Link>
-                <Link className="btn secondary" to="/profile">Profile</Link>
-                <Link className="btn secondary" to="/play">Practice Sandbox</Link>
-              </div>
-            </div>
-          ) : (
-            <div className="stack hero-actions">
-              <div className="row">
-                <Link className="btn" to="/signup">Create account</Link>
-                <Link className="btn secondary" to="/signin">Sign in</Link>
-                <Link className="btn secondary" to="/play">Practice Sandbox</Link>
-              </div>
-              <p className="muted small">Create an account to join rooms, team up with friends, and play online matches.</p>
-            </div>
-          )}
-
-          <div className="hero-notes">
-            <div className="note"><strong>Chameleons:</strong> match props with paint, choose a form, lock to stay hidden.</div>
-            <div className="note"><strong>Hunters:</strong> watch for movement and odd colors, then tag before time runs out.</div>
-            <div className="note"><strong>Friends vs others:</strong> share a room code, coordinate roles, and play together against other players.</div>
+          <div className="hero-poster" aria-hidden="true">
+            <div className="poster-kicker">PLAY IN YOUR CITY</div>
+            <div className="poster-title">HUNT<br />THE<br />UNSEEN</div>
+            <svg viewBox="0 0 240 220" className="poster-svg">
+              <circle cx="120" cy="104" r="82" className="poster-ring" />
+              <path d="M64 132 C56 110 72 84 104 78 C136 72 164 88 172 112 C180 136 164 158 134 164 C104 170 74 156 64 132Z" className="poster-cham-body" />
+              <circle cx="166" cy="96" r="24" className="poster-cham-head" />
+              <circle cx="173" cy="91" r="6" className="poster-cham-eye" />
+              <path d="M68 140 C38 140 34 172 54 178 C72 184 84 166 80 150" className="poster-cham-tail" />
+              <path d="M92 162 L92 184 M124 166 L124 188" className="poster-cham-legs" />
+              <circle cx="58" cy="54" r="5" className="poster-spark" />
+              <circle cx="188" cy="158" r="4" className="poster-spark" />
+            </svg>
+            <div className="poster-foot">30s hide · 3m seek · 2 players</div>
           </div>
         </section>
+        <LiveCard user={user} />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { playSfx } from "./lib/sound";
 import { useGameStore } from "./game/store";
 import { NavBar } from "./components/NavBar";
+import { SplashScreen } from "./components/SplashScreen";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
 import SignInPage from "./pages/SignInPage";
@@ -35,6 +36,7 @@ function App() {
 
   return (
     <>
+      <SplashScreen />
       <NavBar />
       <Routes>
         <Route path="/" element={<LandingPage />} />

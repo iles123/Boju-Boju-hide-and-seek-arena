@@ -2,7 +2,10 @@
 
 export type PoseId =
   | "stand" | "lean_wall" | "crouch_ball" | "flat_floor" | "arms_up" | "side_profile"
-  | "hug_pillar" | "t_pose" | "sit" | "kneel" | "peek_low" | "stretch" | "crate_huddle" | "wall_press";
+  | "hug_pillar" | "t_pose" | "sit" | "kneel" | "peek_low" | "stretch" | "crate_huddle" | "wall_press"
+  | "fold_plant" | "fold_table" | "fold_crate" | "fold_barrel" | "fold_vent" | "fold_cabinet" | "fold_pillar" | "fold_stone";
+
+export type DisguiseKind = "plant" | "table" | "crate" | "barrel" | "vent" | "cabinet" | "pillar" | "stone";
 
 export type PoseDef = {
   id: PoseId;
@@ -13,7 +16,7 @@ export type PoseDef = {
   eye: number;
   speedMul: number;
   canJump: boolean;
-  camoShape: "stand" | "crouch" | "prone" | "tuck" | "wide" | "lean";
+  camoShape: "stand" | "crouch" | "prone" | "tuck" | "wide" | "lean" | "disguise";
 };
 
 export const POSES: PoseDef[] = [
@@ -31,7 +34,44 @@ export const POSES: PoseDef[] = [
   { id: "stretch", label: "Stretch", halfH: 0.75, radius: 0.3, eye: 1.9, speedMul: 0.8, canJump: true, camoShape: "wide" },
   { id: "crate_huddle", label: "Crate Huddle", halfH: 0.34, radius: 0.4, eye: 0.9, speedMul: 0.4, canJump: false, camoShape: "crouch" },
   { id: "wall_press", label: "Wall Press", halfH: 0.58, radius: 0.26, eye: 1.5, speedMul: 0.85, canJump: false, camoShape: "lean" },
+  { id: "fold_plant", label: "Plant Fold", halfH: 0.52, radius: 0.44, eye: 1.2, speedMul: 0.35, canJump: false, camoShape: "disguise" },
+  { id: "fold_table", label: "Table Fold", halfH: 0.42, radius: 0.62, eye: 0.9, speedMul: 0.3, canJump: false, camoShape: "disguise" },
+  { id: "fold_crate", label: "Crate Fold", halfH: 0.48, radius: 0.48, eye: 1.05, speedMul: 0.32, canJump: false, camoShape: "disguise" },
+  { id: "fold_barrel", label: "Barrel Fold", halfH: 0.58, radius: 0.4, eye: 1.3, speedMul: 0.34, canJump: false, camoShape: "disguise" },
+  { id: "fold_vent", label: "Vent Fold", halfH: 0.62, radius: 0.45, eye: 1.35, speedMul: 0.3, canJump: false, camoShape: "disguise" },
+  { id: "fold_cabinet", label: "Cabinet Fold", halfH: 0.72, radius: 0.42, eye: 1.55, speedMul: 0.3, canJump: false, camoShape: "disguise" },
+  { id: "fold_pillar", label: "Pillar Fold", halfH: 0.75, radius: 0.36, eye: 1.6, speedMul: 0.28, canJump: false, camoShape: "disguise" },
+  { id: "fold_stone", label: "Stone Fold", halfH: 0.32, radius: 0.5, eye: 0.75, speedMul: 0.38, canJump: false, camoShape: "disguise" },
 ];
+
+export type DisguiseOption = { id: PoseId; label: string; kind: DisguiseKind };
+
+export const DISGUISE_OPTIONS: DisguiseOption[] = [
+  { id: "fold_plant", label: "Plant", kind: "plant" },
+  { id: "fold_table", label: "Table", kind: "table" },
+  { id: "fold_crate", label: "Crate", kind: "crate" },
+  { id: "fold_barrel", label: "Barrel", kind: "barrel" },
+  { id: "fold_vent", label: "Vent", kind: "vent" },
+  { id: "fold_cabinet", label: "Cabinet", kind: "cabinet" },
+  { id: "fold_pillar", label: "Pillar", kind: "pillar" },
+  { id: "fold_stone", label: "Stone", kind: "stone" },
+];
+
+export const DISGUISES_BY_MAP: Record<string, DisguiseOption[]> = {
+  market: [DISGUISE_OPTIONS[0], DISGUISE_OPTIONS[1], DISGUISE_OPTIONS[2], DISGUISE_OPTIONS[3]],
+  warehouse: [DISGUISE_OPTIONS[2], DISGUISE_OPTIONS[3], DISGUISE_OPTIONS[1], DISGUISE_OPTIONS[6]],
+  rooftops: [DISGUISE_OPTIONS[4], DISGUISE_OPTIONS[6], DISGUISE_OPTIONS[7], DISGUISE_OPTIONS[1]],
+  garden: [DISGUISE_OPTIONS[0], DISGUISE_OPTIONS[7], DISGUISE_OPTIONS[2], DISGUISE_OPTIONS[1]],
+  arcade: [DISGUISE_OPTIONS[5], DISGUISE_OPTIONS[6], DISGUISE_OPTIONS[2], DISGUISE_OPTIONS[4]],
+};
+
+export function getDisguises(mapId?: string | null): DisguiseOption[] {
+  return DISGUISES_BY_MAP[mapId ?? ""] ?? DISGUISES_BY_MAP.market;
+}
+
+export function getDisguiseKind(id: string): DisguiseKind | null {
+  return DISGUISE_OPTIONS.find((d) => d.id === id)?.kind ?? null;
+}
 
 export function getPose(id: string): PoseDef {
   return POSES.find((p) => p.id === id) || POSES[0];
@@ -58,7 +98,7 @@ export type CamoInput = {
 
 export function computeCamoScore({ pose, size, locked, paintCompleteness, sampledWorldColor }: CamoInput): number {
   const shape = getPose(pose).camoShape;
-  const shapeBonus = shape === "prone" ? 12 : shape === "crouch" ? 9 : shape === "tuck" || shape === "lean" ? 7 : shape === "wide" ? 5 : 0;
+  const shapeBonus = shape === "prone" ? 12 : shape === "disguise" ? 11 : shape === "crouch" ? 9 : shape === "tuck" || shape === "lean" ? 7 : shape === "wide" ? 5 : 0;
   const sizeBonus = size === "petite" ? 5 : size === "plump" ? 4 : 3;
   const paintBonus = Math.max(0, Math.min(100, paintCompleteness)) * 0.34;
   const sampleBonus = sampledWorldColor ? 14 : 0;

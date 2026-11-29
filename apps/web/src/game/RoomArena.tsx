@@ -6,13 +6,13 @@ import * as THREE from "three";
 import { getArenaStats, type ArenaStats, type Room, type RoomPlayer } from "../lib/api";
 import { playSfx } from "../lib/sound";
 import { ArenaMap, getMapDef, pickHiderSpawn } from "./components/maps";
-import { CamouflageForm, ChameleonHumanoid, HunterModel, PlayerRig, type PaintFor, type PlayerMotion, type PlayerPose } from "./components/PlayerRig";
+import { CamouflageForm, ChameleonHumanoid, FoldedDisguise, HunterModel, PlayerRig, type PaintFor, type PlayerMotion, type PlayerPose } from "./components/PlayerRig";
 
 import { SpectatorRig } from "./components/SpectatorRig";
 import { MouseLook } from "./MouseLook";
 import { VirtualControls } from "./VirtualControls";
 import { useGameStore, type HiderPose } from "./store";
-import { camoLabel, canvasFromDataUrl, computeCamoScore, createRegionTextures, getPose, getSizeScale, POSES, SIZES, type HiderSize } from "./paint";
+import { camoLabel, canvasFromDataUrl, computeCamoScore, createRegionTextures, getDisguiseKind, getDisguises, getPose, getSizeScale, POSES, SIZES, type HiderSize } from "./paint";
 import { PaintPanel, EyedropperSampler } from "./PaintPanel";
 
 type RemoteState = {
@@ -67,6 +67,10 @@ function CamouflageFormRemote({ pose, color, locked, camoScore = 0 }: { pose: st
   });
   const emissive = locked ? color : "#000000";
   const ei = locked ? 0.12 : 0;
+  const disguiseKind = getDisguiseKind(pose);
+  if (disguiseKind) {
+    return <FoldedDisguise kind={disguiseKind} paintColor={color} locked={locked} camoScore={camoScore} />;
+  }
   const shape = getPose(pose).camoShape;
   if (shape === "prone") {
     return (
@@ -503,15 +507,16 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
     }
   };
 
-  const statusText = phase === "hiding" && role === "seeker" ? "Hunters wait... chameleons are hiding!"
-    : phase === "hiding" && role === "hider" ? "Hide & Blend! Paint, pick a pose, lock to camouflage."
-    : phase === "seeking" && role === "seeker" ? "Hunt & Seek! Find painted chameleons and tag them."
-    : phase === "seeking" && role === "hider" ? "Stay blended! Don't let hunters spot you."
-    : phase === "ended" ? `Round over: ${room.winner_team === "seekers" ? "Hunters" : room.winner_team === "hiders" ? "Chameleons" : room.winner_team || "-"} win!`
+  const statusText = phase === "hiding" && role === "seeker" ? "Hunters wait · hiders are hiding"
+    : phase === "hiding" && role === "hider" ? "Fold into the map. Lock to blend."
+    : phase === "seeking" && role === "seeker" ? "Find the fakes. Tag the hiders."
+    : phase === "seeking" && role === "hider" ? "Hold still. Stay blended."
+    : phase === "ended" ? `${room.winner_team === "seekers" ? "Hunters" : room.winner_team === "hiders" ? "Chameleons" : room.winner_team || "-"} win`
     : "Hunt & Seek Lobby";
 
   const phaseClass = phase === "hiding" ? "hiding" : phase === "seeking" ? "seeking" : phase === "ended" ? "ended" : "";
-  const poseOptions: { id: HiderPose; label: string }[] = POSES.map((p) => ({ id: p.id as HiderPose, label: p.label }));
+  const poseOptions: { id: HiderPose; label: string }[] = POSES.filter((p) => p.camoShape !== "disguise").map((p) => ({ id: p.id as HiderPose, label: p.label }));
+  const disguiseOptions = getDisguises(mapDef.id);
 
   const handlePaintApply = (dataUrl: string, completeness: number) => {
     if (role !== "hider" || phase !== "hiding") {
@@ -595,6 +600,12 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
                 <button key={p.id} className={`btn secondary pose-btn ${pose === p.id ? "active" : ""}`} onClick={() => setPose(p.id)}>{p.label}</button>
               ))}
             </div>
+            <div className="pose-row disguise-row">
+              <span className="disguise-label">Map forms</span>
+              {disguiseOptions.map((d) => (
+                <button key={d.id} className={`btn secondary pose-btn ${pose === d.id ? "active" : ""}`} onClick={() => setPose(d.id)}>{d.label}</button>
+              ))}
+            </div>
             <div className="pose-row">
               {SIZES.map((s) => (
                 <button key={s.id} className={`btn secondary pose-btn ${hiderSize === s.id ? "active" : ""}`} onClick={() => setHiderSize(s.id as HiderSize)}>{s.label}</button>
@@ -608,7 +619,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
             </div>
             <div className="row">
               <button className="btn" onClick={() => setPaintOpen(true)}>Paint & Pose (F)</button>
-              <span className="small muted camo-hint">Sample a nearby surface, paint, pick a prop-like pose, then Lock. High blend hides your tag and reduces shimmer.</span>
+              <span className="small muted camo-hint">Sample, paint, fold into a local prop, then Lock.</span>
             </div>
           </div>
         )}
@@ -619,7 +630,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
           </div>
           <PaintPanel open={paintOpen && role === "hider" && phase !== "seeking"} onClose={() => setPaintOpen(false)} onApply={handlePaintApply} />
         </div>
-        <VirtualControls layout={role === "seeker" ? "seeker" : "hider"} showCombat={role === "seeker" && seekerCanTag} showPaint={role === "hider" && phase !== "seeking" && myPlayer?.alive !== false} showTricks={role === "hider" && myPlayer?.alive !== false && phase !== "ended"} onDecoy={() => send("decoy.place", {})} onWhistle={() => send("hider.whistle")} />
+        <VirtualControls layout={role === "seeker" ? "seeker" : "hider"} mapId={room.map_id} showCombat={role === "seeker" && seekerCanTag} showPaint={role === "hider" && phase !== "seeking" && myPlayer?.alive !== false} showTricks={role === "hider" && myPlayer?.alive !== false && phase !== "ended"} onDecoy={() => send("decoy.place", {})} onWhistle={() => send("hider.whistle")} />
       </div>
   );
 }

@@ -69,7 +69,7 @@ export function GameScene() {
       </Canvas>
       <GameHUD />
       <PaintPanel open={paintOpen} onClose={() => setPaintOpen(false)} />
-      <VirtualControls layout="sandbox" showPaint />
+      <VirtualControls layout="sandbox" mapId={mapId} showPaint />
     </div>
   );
 }

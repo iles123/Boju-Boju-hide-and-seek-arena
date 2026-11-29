@@ -1,11 +1,11 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { useGameStore, type HiderPose } from "./store";
-import { POSES } from "./paint";
+import { getDisguises, POSES } from "./paint";
 
 type TouchLayout = "hider" | "seeker" | "sandbox";
 type IconName = "jump" | "sprint" | "crouch" | "prone" | "paint" | "pose" | "sample" | "lock" | "decoy" | "taunt" | "fire" | "spot" | "reload" | "tag" | "cam" | "rotate";
 
-const POSE_CYCLE: HiderPose[] = POSES.map((p) => p.id);
+const POSE_CYCLE: HiderPose[] = POSES.filter((p) => p.camoShape !== "disguise").map((p) => p.id as HiderPose);
 
 function isTouchLike() {
   if (typeof window === "undefined") return false;
@@ -83,6 +83,7 @@ export function VirtualControls({
   onDecoy,
   onWhistle,
   layout = "sandbox",
+  mapId,
 }: {
   showTag?: boolean;
   canTag?: boolean;
@@ -93,6 +94,7 @@ export function VirtualControls({
   onDecoy?: () => void;
   onWhistle?: () => void;
   layout?: TouchLayout;
+  mapId?: string;
 }) {
   const [enabled, setEnabled] = useState(false);
   const [landscape, setLandscape] = useState(true);
@@ -131,11 +133,15 @@ export function VirtualControls({
   if (!landscape) {
     return (
       <div className="rotate-gate" role="dialog" aria-label="Rotate your device">
-        <div className="rotate-card">
-          <div className="rotate-icon"><Icon name="rotate" /></div>
-          <strong>TURN SIDEWAYS</strong>
-          <span>BOJU BOJU plays in landscape. Rotate your phone for the full tactical view.</span>
+        <div className="rotate-ring ring-one" />
+        <div className="rotate-ring ring-two" />
+        <div className="rotate-visual">
+          <Icon name="rotate" />
+          <div className="rotate-phone"><span /></div>
         </div>
+        <strong>TURN SIDEWAYS</strong>
+        <span>ROTATE TO PLAY</span>
+        <div className="rotate-credit">- xplor games</div>
       </div>
     );
   }
@@ -209,9 +215,10 @@ export function VirtualControls({
     lookId.current = null;
   };
 
+  const poseCycle: HiderPose[] = [...POSE_CYCLE, ...getDisguises(mapId).map((d) => d.id as HiderPose)];
   const cyclePose = () => {
-    const i = POSE_CYCLE.indexOf(pose);
-    useGameStore.getState().setPose(POSE_CYCLE[(i + 1) % POSE_CYCLE.length]);
+    const i = poseCycle.indexOf(pose);
+    useGameStore.getState().setPose(poseCycle[(i + 1) % poseCycle.length]);
   };
 
   const cycleCamera = () => {

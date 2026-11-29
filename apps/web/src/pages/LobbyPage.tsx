@@ -100,40 +100,40 @@ export default function LobbyPage() {
     <div className="page">
       <section className="card stack huntseek-card">
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2>Hunt & Seek Lobby</h2>
+          <h2>Lobby</h2>
           <div className="row">
             <button className="btn secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh</button>
             <button className="btn" onClick={() => void onQuickMatch()} disabled={busy}>Quick Match</button>
           </div>
         </div>
         {error && <p className="error">{error}</p>}
-        <p className="muted small"><strong>Play with friends:</strong> create a room, share the invite code/link so your group joins the same room, set preferred roles (Chameleon/Hunter) in the room, then start and play together against other players. Chameleons paint & blend in; Hunters seek & tag.</p>
+        <p className="muted small">Create. Share. Play.</p>
         <div className="grid-2" style={{ alignItems: "start" }}>
           <div className="stack">
             <form className="card form" onSubmit={onCreate} style={{ margin: 0, maxWidth: "none" }}>
-              <h3>Create Hunt & Seek Room</h3>
+              <h3>Create room</h3>
               <label>Room name<input value={name} onChange={(e) => setName(e.target.value)} minLength={3} maxLength={50} required /></label>
-              <label className="row"><input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} /> Public room (friends + others can join)</label>
-              <label>Password (optional)<input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Leave blank for no password" /></label>
-              <button className="btn" type="submit" disabled={busy}>Create & Join</button>
+              <label className="row"><input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} /> Public room</label>
+              <label>Password<input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Optional" /></label>
+              <button className="btn" type="submit" disabled={busy}>Create</button>
             </form>
             <form className="card form" onSubmit={onJoinByCode} style={{ margin: 0, maxWidth: "none" }}>
-              <h3>Join by Code / Invite Link</h3>
-              <label>Room code or invite link<input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Paste room code or link" /></label>
-              <label>Password (if required)<input value={joinCodePassword} onChange={(e) => setJoinCodePassword(e.target.value)} placeholder="Room password" /></label>
+              <h3>Join by code</h3>
+              <label>Code or link<input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Paste code or link" /></label>
+              <label>Password<input value={joinCodePassword} onChange={(e) => setJoinCodePassword(e.target.value)} placeholder="If required" /></label>
               <button className="btn secondary" type="submit" disabled={busy || !joinCode.trim()}>Join Room</button>
             </form>
           </div>
           <div className="card stack" style={{ margin: 0 }}>
-            <h3>Public Matches</h3>
-            <label>Join password (for protected rooms)<input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="Password if required" /></label>
-            {loading ? <p className="muted">Loading rooms...</p> : rooms.length === 0 ? <p className="muted">No public rooms yet. Create one or use Quick Match.</p> : (
+            <h3>Open rooms</h3>
+            <label>Room password<input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="If required" /></label>
+            {loading ? <p className="muted">Loading...</p> : rooms.length === 0 ? <p className="muted">No open rooms yet.</p> : (
               <div className="stack">
                 {rooms.map((r) => (
                   <div key={r.id} className="room-row">
                     <div>
-                      <div><strong>{r.name}</strong> {r.has_password ? "(protected)" : ""}</div>
-                      <div className="muted small">Code: <span className="code">{r.id}</span> | {r.player_count}/{r.capacity} players | {r.status}{r.phase && r.phase !== "lobby" ? ` (${r.phase})` : ""}</div>
+                      <div><strong>{r.name}</strong> {r.has_password ? "· locked" : ""}</div>
+                      <div className="muted small"><span className="code">{r.id}</span> · {r.player_count}/{r.capacity} · {r.status}</div>
                     </div>
                     <button className="btn secondary" disabled={busy || r.player_count >= r.capacity} onClick={() => void onJoin(r.id, r.has_password)}>Join</button>
                   </div>
@@ -142,7 +142,6 @@ export default function LobbyPage() {
             )}
           </div>
         </div>
-        <p className="muted small">Hunt & Seek: hiding/seeking rounds, Chameleon paint & pose camouflage, Hunter tagging, team preferences, networked arena, mobile/desktop controls.</p>
       </section>
     </div>
   );

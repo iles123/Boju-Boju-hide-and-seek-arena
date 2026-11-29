@@ -24,6 +24,12 @@
 - Bundled looping arena music with a visible MUSIC OFF / MUSIC ON toggle (default off until clicked)
 - **No-Docker local run**: API defaults to SQLite and in-memory rate limiting fallback when Redis is unavailable
 
+## Mobile app access
+- Open the deployed HTTPS URL on the phone. PWA install requires HTTPS or localhost.
+- Android/Chrome: tap the header **Install app** button, or use Chrome menu > Install app.
+- iPhone/Safari: tap Share > Add to Home Screen.
+- Launch from the home screen to get the full-screen standalone app in landscape.
+
 ## Local development (no Docker)
 Prereqs: Node.js 18+, Python 3.11+.
 
