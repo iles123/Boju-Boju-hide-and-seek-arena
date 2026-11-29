@@ -14,6 +14,10 @@ export type PaintMaterialProps = { map?: THREE.Texture; color?: string };
 export type PaintFor = (region: BodyRegionId) => PaintMaterialProps;
 export type PlayerMotion = { moving: boolean; grounded: boolean; speed: number };
 
+const ARENA_HALF_WIDTH = 39;
+const MAX_JUMP_RISE = 0.9;
+const JUMP_SPEED = Math.sqrt(2 * 9.81 * MAX_JUMP_RISE);
+
 export function HunterModel({ motion }: { motion: React.MutableRefObject<PlayerMotion> }) {
   const g = useRef<THREE.Group>(null);
   const lLeg = useRef<THREE.Mesh>(null);
@@ -440,6 +444,124 @@ export function FoldedDisguise({ kind, paintColor, paintFor, locked, camoScore =
         ))}
       </group>
     );
+  } else if (kind === "sack") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.42, 0]} scale={[1, 0.88, 0.92]}>
+          <sphereGeometry args={[0.54, 14, 10]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh castShadow position={[0.02, 0.86, 0]} rotation={[0.2, 0, -0.18]}>
+          <coneGeometry args={[0.22, 0.38, 8]} />
+          <meshStandardMaterial {...surf("head")} />
+        </mesh>
+        <mesh position={[0, 0.72, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.2, 0.04, 6, 12]} />
+          <meshStandardMaterial color={paintColor} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "locker") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.9, 0]}>
+          <cylinderGeometry args={[0.52, 0.58, 1.72, 6]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh position={[0, 1.06, 0.34]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.3, 0.3, 0.06, 12]} />
+          <meshStandardMaterial color="#111827" emissive={emissive} emissiveIntensity={emissiveIntensity} />
+        </mesh>
+        <mesh position={[0, 0.55, 0.34]}>
+          <torusGeometry args={[0.24, 0.035, 6, 12]} />
+          <meshStandardMaterial color={paintColor} />
+        </mesh>
+        {[0.28, 0.38, 0.48].map((y) => (
+          <mesh key={y} position={[0, y, 0.36]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.16, 0.16, 0.04, 8]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "sign") {
+    prop = (
+      <group>
+        {core}
+        {[-0.34, 0.34].map((x) => (
+          <mesh key={x} castShadow position={[x, 0.52, 0]}>
+            <cylinderGeometry args={[0.07, 0.08, 1.04, 8]} />
+            <meshStandardMaterial {...surf("leg_l", "#64748b")} />
+          </mesh>
+        ))}
+        <mesh castShadow position={[0, 1.16, 0]} scale={[1.2, 0.62, 0.1]}>
+          <sphereGeometry args={[0.72, 14, 10]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh position={[0, 1.16, 0.1]} scale={[1.08, 0.5, 1]}>
+          <torusGeometry args={[0.56, 0.04, 6, 20]} />
+          <meshStandardMaterial color={paintColor} emissive={emissive} emissiveIntensity={emissiveIntensity} />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "tire") {
+    prop = (
+      <group>
+        {core}
+        {[0.22, 0.52].map((y) => (
+          <mesh key={y} castShadow position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.5, 0.19, 10, 18]} />
+            <meshStandardMaterial {...surf("torso", "#1f2937")} roughness={0.95} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.37, 0]}>
+          <cylinderGeometry args={[0.34, 0.34, 0.38, 14]} />
+          <meshStandardMaterial color="#0f172a" />
+        </mesh>
+      </group>
+    );
+  } else if (kind === "planter") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.34, 0]}>
+          <cylinderGeometry args={[0.42, 0.3, 0.68, 10]} />
+          <meshStandardMaterial {...surf("torso", "#7c4a21")} />
+        </mesh>
+        <mesh position={[0, 0.7, 0]}>
+          <cylinderGeometry args={[0.4, 0.4, 0.06, 10]} />
+          <meshStandardMaterial color="#3f2d18" />
+        </mesh>
+        {[[-0.24, 0.95, 0], [0.26, 0.92, 0.08], [0, 1.12, -0.12], [-0.12, 1.18, 0.14]].map((p, i) => (
+          <mesh key={i} castShadow position={p as [number, number, number]} rotation={[0.3, i * 0.9, 0.4]}>
+            <coneGeometry args={[0.2, 0.62, 7]} />
+            <meshStandardMaterial color={paintColor} roughness={0.9} />
+          </mesh>
+        ))}
+      </group>
+    );
+  } else if (kind === "bench") {
+    prop = (
+      <group>
+        {core}
+        <mesh castShadow position={[0, 0.48, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1.15, 1, 1]}>
+          <cylinderGeometry args={[0.28, 0.28, 1.6, 10]} />
+          <meshStandardMaterial {...surf("torso")} />
+        </mesh>
+        <mesh castShadow position={[0, 0.92, -0.24]} rotation={[0, 0, Math.PI / 2]} scale={[0.72, 1, 1]}>
+          <cylinderGeometry args={[0.24, 0.24, 1.6, 10]} />
+          <meshStandardMaterial {...surf("head")} />
+        </mesh>
+        {[-0.58, 0.58].map((x) => (
+          <mesh key={x} castShadow position={[x, 0.24, 0]}>
+            <cylinderGeometry args={[0.08, 0.1, 0.48, 8]} />
+            <meshStandardMaterial {...surf("leg_l", "#4b5563")} />
+          </mesh>
+        ))}
+      </group>
+    );
   } else {
     prop = (
       <group>
@@ -532,6 +654,7 @@ export function PlayerRig({
   const camoScore = computeCamoScore({ pose: poseSel, size: hiderSize, locked: lockedProp, paintCompleteness, sampledWorldColor });
   const paintFor: PaintFor = (region) => regionTextures ? { map: regionTextures[region], color: tintColor } : { color: tintColor };
   const bobTime = useRef(0);
+  const jumpStartY = useRef<number | null>(null);
   const poseAcc = useRef(0);
   const smoothEye = useRef(1.6);
   const smoothFootOffset = useRef(0.95);
@@ -598,6 +721,7 @@ export function PlayerRig({
     const ray = new rapier.Ray({ x: pos.x, y: rayOriginY, z: pos.z }, { x: 0, y: -1, z: 0 });
     const hit = world.castRay(ray, 0.35, true);
     const grounded = !!hit && hit.timeOfImpact < 0.22;
+    if (grounded) jumpStartY.current = null;
 
     const accel = hasInput ? (grounded ? 18 : 7) : (grounded ? 22 : 2.5);
     const velLerp = 1 - Math.exp(-accel * dt);
@@ -609,11 +733,20 @@ export function PlayerRig({
     const vz = smoothVel.current.z;
     rb.setLinvel({ x: vx, y: vel.y, z: vz }, true);
 
-    const insideArena = Math.abs(pos.x) < 39 && Math.abs(pos.z) < 39;
+    const insideArena = Math.abs(pos.x) < ARENA_HALF_WIDTH && Math.abs(pos.z) < ARENA_HALF_WIDTH;
     if (k.jump && grounded && insideArena && movable && allowJump && (isSeeker || dims.canJump)) {
-      rb.setLinvel({ x: vx, y: 4.6, z: vz }, true);
-    } else if (vel.y > 5.2) {
-      rb.setLinvel({ x: vx, y: 5.2, z: vz }, true);
+      jumpStartY.current = pos.y;
+      rb.setLinvel({ x: vx, y: JUMP_SPEED, z: vz }, true);
+    } else if (jumpStartY.current !== null) {
+      const ceiling = jumpStartY.current + MAX_JUMP_RISE;
+      if (pos.y >= ceiling) {
+        rb.setTranslation({ x: pos.x, y: ceiling, z: pos.z }, true);
+        rb.setLinvel({ x: vx, y: 0, z: vz }, true);
+        jumpStartY.current = null;
+      } else if (vel.y > 0) {
+        const maxUp = Math.sqrt(2 * 9.81 * (ceiling - pos.y));
+        if (vel.y > maxUp) rb.setLinvel({ x: vx, y: maxUp, z: vz }, true);
+      }
     }
 
     const speedNow = Math.sqrt(vx * vx + vz * vz);

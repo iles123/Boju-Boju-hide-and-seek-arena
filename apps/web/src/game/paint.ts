@@ -3,9 +3,10 @@
 export type PoseId =
   | "stand" | "lean_wall" | "crouch_ball" | "flat_floor" | "arms_up" | "side_profile"
   | "hug_pillar" | "t_pose" | "sit" | "kneel" | "peek_low" | "stretch" | "crate_huddle" | "wall_press"
-  | "fold_plant" | "fold_bush" | "fold_table" | "fold_stall" | "fold_crate" | "fold_pallet" | "fold_barrel" | "fold_vent" | "fold_billboard" | "fold_cabinet" | "fold_pillar" | "fold_stone";
+  | "fold_plant" | "fold_bush" | "fold_table" | "fold_stall" | "fold_crate" | "fold_pallet" | "fold_barrel" | "fold_vent" | "fold_billboard" | "fold_cabinet" | "fold_pillar" | "fold_stone"
+  | "fold_sack" | "fold_locker" | "fold_sign" | "fold_tire" | "fold_planter" | "fold_bench";
 
-export type DisguiseKind = "plant" | "bush" | "table" | "stall" | "crate" | "pallet" | "barrel" | "vent" | "billboard" | "cabinet" | "pillar" | "stone";
+export type DisguiseKind = "plant" | "bush" | "table" | "stall" | "crate" | "pallet" | "barrel" | "vent" | "billboard" | "cabinet" | "pillar" | "stone" | "sack" | "locker" | "sign" | "tire" | "planter" | "bench";
 
 export type PoseDef = {
   id: PoseId;
@@ -46,6 +47,12 @@ export const POSES: PoseDef[] = [
   { id: "fold_cabinet", label: "Cabinet Fold", halfH: 0.72, radius: 0.42, eye: 1.55, speedMul: 0.3, canJump: false, camoShape: "disguise" },
   { id: "fold_pillar", label: "Pillar Fold", halfH: 0.75, radius: 0.36, eye: 1.6, speedMul: 0.28, canJump: false, camoShape: "disguise" },
   { id: "fold_stone", label: "Stone Fold", halfH: 0.32, radius: 0.5, eye: 0.75, speedMul: 0.38, canJump: false, camoShape: "disguise" },
+  { id: "fold_sack", label: "Sack Fold", halfH: 0.36, radius: 0.44, eye: 0.9, speedMul: 0.34, canJump: false, camoShape: "disguise" },
+  { id: "fold_locker", label: "Locker Fold", halfH: 0.8, radius: 0.4, eye: 1.7, speedMul: 0.26, canJump: false, camoShape: "disguise" },
+  { id: "fold_sign", label: "Sign Fold", halfH: 0.72, radius: 0.5, eye: 1.55, speedMul: 0.26, canJump: false, camoShape: "disguise" },
+  { id: "fold_tire", label: "Tire Fold", halfH: 0.3, radius: 0.5, eye: 0.8, speedMul: 0.34, canJump: false, camoShape: "disguise" },
+  { id: "fold_planter", label: "Planter Fold", halfH: 0.52, radius: 0.52, eye: 1.15, speedMul: 0.32, canJump: false, camoShape: "disguise" },
+  { id: "fold_bench", label: "Bench Fold", halfH: 0.38, radius: 0.68, eye: 0.9, speedMul: 0.3, canJump: false, camoShape: "disguise" },
 ];
 
 export type DisguiseOption = { id: PoseId; label: string; kind: DisguiseKind };
@@ -63,16 +70,22 @@ export const DISGUISE_OPTIONS: DisguiseOption[] = [
   { id: "fold_cabinet", label: "Cabinet", kind: "cabinet" },
   { id: "fold_pillar", label: "Pillar", kind: "pillar" },
   { id: "fold_stone", label: "Stone", kind: "stone" },
+  { id: "fold_sack", label: "Sack", kind: "sack" },
+  { id: "fold_locker", label: "Locker", kind: "locker" },
+  { id: "fold_sign", label: "Sign", kind: "sign" },
+  { id: "fold_tire", label: "Tire", kind: "tire" },
+  { id: "fold_planter", label: "Planter", kind: "planter" },
+  { id: "fold_bench", label: "Bench", kind: "bench" },
 ];
 
 const mapOptions = (ids: PoseId[]) => DISGUISE_OPTIONS.filter((d) => ids.includes(d.id));
 
 export const DISGUISES_BY_MAP: Record<string, DisguiseOption[]> = {
-  market: mapOptions(["fold_stall", "fold_table", "fold_crate", "fold_barrel"]),
-  warehouse: mapOptions(["fold_pallet", "fold_crate", "fold_barrel", "fold_pillar"]),
-  rooftops: mapOptions(["fold_vent", "fold_billboard", "fold_stone", "fold_pillar"]),
-  garden: mapOptions(["fold_bush", "fold_plant", "fold_stone", "fold_table"]),
-  arcade: mapOptions(["fold_cabinet", "fold_vent", "fold_pillar", "fold_crate"]),
+  market: mapOptions(["fold_stall", "fold_table", "fold_crate", "fold_barrel", "fold_sack", "fold_sign", "fold_bench", "fold_planter"]),
+  warehouse: mapOptions(["fold_pallet", "fold_crate", "fold_barrel", "fold_pillar", "fold_locker", "fold_tire", "fold_sack", "fold_sign"]),
+  rooftops: mapOptions(["fold_vent", "fold_billboard", "fold_stone", "fold_pillar", "fold_sign", "fold_tire", "fold_locker", "fold_bench"]),
+  garden: mapOptions(["fold_bush", "fold_plant", "fold_stone", "fold_table", "fold_planter", "fold_bench", "fold_sack", "fold_tire"]),
+  arcade: mapOptions(["fold_cabinet", "fold_vent", "fold_pillar", "fold_crate", "fold_sign", "fold_locker", "fold_bench", "fold_planter"]),
 };
 
 export function getDisguises(mapId?: string | null): DisguiseOption[] {

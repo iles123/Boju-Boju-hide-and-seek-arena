@@ -49,7 +49,7 @@ export function GameHUD() {
     return () => window.removeEventListener("keydown", onKey);
   }, [setCameraMode, setLocked, setPaintOpen]);
 
-  const poseOptions: { id: HiderPose; label: string }[] = POSES.slice(0, 6).map((p) => ({ id: p.id, label: p.label }));
+  const poseOptions: { id: HiderPose; label: string }[] = POSES.map((p) => ({ id: p.id, label: p.label }));
 
   return (
     <div className="game-overlay">

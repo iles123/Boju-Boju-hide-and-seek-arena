@@ -201,7 +201,7 @@ export function PaintPanel({
   };
 
   if (!open) return null;
-  const poseList = POSES.slice(0, 15);
+  const poseList = POSES;
   return (
     <div className="paint-overlay" onPointerDown={(e) => e.stopPropagation()} onClick={(e)=>e.stopPropagation()}>
       <div className="paint-panel">

@@ -103,6 +103,8 @@ export function VirtualControls({
   const proneOn = useGameStore((s) => s.virtual.prone);
   const lockedOn = useGameStore((s) => s.locked);
   const pose = useGameStore((s) => s.pose);
+  const activeSheet = useGameStore((s) => s.activeSheet);
+  const paintOpen = useGameStore((s) => s.paintOpen);
   const joyRef = useRef<HTMLDivElement | null>(null);
   const joyId = useRef<number | null>(null);
   const joyOrigin = useRef({ x: 0, y: 0 });
@@ -125,10 +127,10 @@ export function VirtualControls({
   }, []);
 
   useEffect(() => {
-    if (!enabled || !landscape) useGameStore.getState().resetVirtual();
-  }, [enabled, landscape]);
+    if (!enabled || !landscape || activeSheet || paintOpen) useGameStore.getState().resetVirtual();
+  }, [enabled, landscape, activeSheet, paintOpen]);
 
-  if (!enabled) return null;
+  if (!enabled || activeSheet || paintOpen) return null;
 
   if (!landscape) {
     return (
