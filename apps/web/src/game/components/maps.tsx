@@ -5,6 +5,13 @@ import * as THREE from "three";
 
 export type MapId = "market" | "warehouse" | "rooftops" | "garden" | "arcade";
 
+export const ARENA_HALF_SIZE = 40;
+
+export function arenaWallHeight(mapId?: string | null): number {
+  return mapId === "rooftops" ? 2 : 5;
+}
+
+
 export type MapDef = {
   id: MapId;
   name: string;
@@ -635,7 +642,7 @@ function Ground({ size = 80, color = "#86a873", texture }: { size?: number; colo
   );
 }
 
-function Bounds({ s = 40, h = 5, color = "#8fa3b8" }: { s?: number; h?: number; color?: string }) {
+function Bounds({ s = ARENA_HALF_SIZE, h = 5, color = "#8fa3b8" }: { s?: number; h?: number; color?: string }) {
   return (
     <>
       <BoxProp position={[0, h / 2, -s]} args={[s * 2, h, 1]} color={color} />

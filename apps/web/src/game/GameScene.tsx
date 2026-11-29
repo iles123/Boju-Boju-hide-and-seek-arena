@@ -23,7 +23,7 @@ function SceneContents({ mapId }: { mapId: string }) {
       <hemisphereLight args={[mapDef.hemi[0], mapDef.hemi[1], mapDef.hemi[2]]} />
       <Physics gravity={[0, -9.81, 0]}>
         <ArenaMap mapId={mapId} />
-        <PlayerRig yawRef={yawRef} pitchRef={pitchRef} spawn={mapDef.seekerSpawn} />
+        <PlayerRig yawRef={yawRef} pitchRef={pitchRef} spawn={mapDef.seekerSpawn} mapId={mapId} />
       </Physics>
       <MouseLook yawRef={yawRef} pitchRef={pitchRef} active={true} />
       <EyedropperSampler enabled={true} />

@@ -267,6 +267,7 @@ function ArenaScene({ room, meId, myPlayer, remoteStates, remotePaintTextures, d
             allowJump={canMove}
             spawn={spawn}
             isSeeker={role === "seeker"}
+            mapId={room.map_id}
             onPose={(pose) => {
               myPoseRef.current = pose;
               send("player.state", pose);
@@ -517,7 +518,10 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
             )}
             {room.winner_team && <span className="stat-chip warn">Winner: {room.winner_team === "seekers" ? "Hunters" : "Chameleons"}</span>}
           </div>
-          <div className={`phase-banner ${phaseClass}`}>{statusText}</div>
+          <div className={`phase-banner ${phaseClass}`}>
+            <span>{statusText}</span>
+            {(phase === "hiding" || phase === "seeking") && remaining != null && <strong className="phase-timer">{remaining}s</strong>}
+          </div>
         </div>
         <div className={`insight-strip ${hudOpen ? "mobile-open" : ""}`}>
           <span className="insight-live"><i /> LIVE INTEL</span>

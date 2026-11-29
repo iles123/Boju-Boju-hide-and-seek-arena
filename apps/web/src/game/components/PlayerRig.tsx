@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useKeyboardInput } from "../useKeyboardInput";
 import { useGameStore, type HiderPose } from "../store";
 import { canvasFromDataUrl, computeCamoScore, createRegionTextures, disguiseKindForPose, getPose, getSizeScale, type BodyRegionId, type DisguiseKind, type RegionTextures } from "../paint";
+import { ARENA_HALF_SIZE, arenaWallHeight } from "./maps";
 
 export type PlayerPose = {
   x: number; y: number; z: number; yaw: number; pitch: number; mode: string; locked: boolean; paintColor: string; tintColor: string; camoScore: number; pose: string; size: string;
@@ -14,9 +15,11 @@ export type PaintMaterialProps = { map?: THREE.Texture; color?: string };
 export type PaintFor = (region: BodyRegionId) => PaintMaterialProps;
 export type PlayerMotion = { moving: boolean; grounded: boolean; speed: number };
 
-const ARENA_HALF_WIDTH = 39;
-const MAX_JUMP_RISE = 0.9;
-const JUMP_SPEED = Math.sqrt(2 * 9.81 * MAX_JUMP_RISE);
+const PLAYER_WALL_MARGIN = 1.1;
+
+function jumpRiseForMap(mapId?: string | null): number {
+  return Math.min(0.9, Math.max(0.45, arenaWallHeight(mapId) * 0.35));
+}
 
 export function HunterModel({ motion }: { motion: React.MutableRefObject<PlayerMotion> }) {
   const g = useRef<THREE.Group>(null);
@@ -605,6 +608,7 @@ export function PlayerRig({
   visibleInFirst = false,
   onPose,
   isSeeker = false,
+  mapId,
 }: {
   yawRef: React.MutableRefObject<number>;
   pitchRef: React.MutableRefObject<number>;
@@ -614,6 +618,7 @@ export function PlayerRig({
   visibleInFirst?: boolean;
   onPose?: (pose: PlayerPose) => void;
   isSeeker?: boolean;
+  mapId?: string;
 }) {
   const body = useRef<RapierRigidBody>(null);
   const visual = useRef<THREE.Group>(null);
@@ -733,14 +738,26 @@ export function PlayerRig({
     const vz = smoothVel.current.z;
     rb.setLinvel({ x: vx, y: vel.y, z: vz }, true);
 
-    const insideArena = Math.abs(pos.x) < ARENA_HALF_WIDTH && Math.abs(pos.z) < ARENA_HALF_WIDTH;
+    const arenaLimit = ARENA_HALF_SIZE - PLAYER_WALL_MARGIN;
+    const boundedX = THREE.MathUtils.clamp(pos.x, -arenaLimit, arenaLimit);
+    const boundedZ = THREE.MathUtils.clamp(pos.z, -arenaLimit, arenaLimit);
+    if (boundedX !== pos.x || boundedZ !== pos.z) {
+      smoothVel.current.x = 0;
+      smoothVel.current.z = 0;
+      rb.setTranslation({ x: boundedX, y: pos.y, z: boundedZ }, true);
+      rb.setLinvel({ x: 0, y: vel.y, z: 0 }, true);
+    }
+
+    const jumpRise = jumpRiseForMap(mapId);
+    const jumpSpeed = Math.sqrt(2 * 9.81 * jumpRise);
+    const insideArena = Math.abs(boundedX) < arenaLimit && Math.abs(boundedZ) < arenaLimit;
     if (k.jump && grounded && insideArena && movable && allowJump && (isSeeker || dims.canJump)) {
       jumpStartY.current = pos.y;
-      rb.setLinvel({ x: vx, y: JUMP_SPEED, z: vz }, true);
+      rb.setLinvel({ x: vx, y: jumpSpeed, z: vz }, true);
     } else if (jumpStartY.current !== null) {
-      const ceiling = jumpStartY.current + MAX_JUMP_RISE;
+      const ceiling = jumpStartY.current + jumpRise;
       if (pos.y >= ceiling) {
-        rb.setTranslation({ x: pos.x, y: ceiling, z: pos.z }, true);
+        rb.setTranslation({ x: boundedX, y: ceiling, z: boundedZ }, true);
         rb.setLinvel({ x: vx, y: 0, z: vz }, true);
         jumpStartY.current = null;
       } else if (vel.y > 0) {
