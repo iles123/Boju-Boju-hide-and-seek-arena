@@ -11,12 +11,16 @@
 ## Features (current prototype)
 - Auth/lobby/rooms with quick match, create/join, invite by room code/link, and password-protected rooms
 - Friends can join the same room and coordinate with preferred team selection, while public rooms/matchmaking allow playing against other players
-- Round flow in `apps/api/app/services/room_manager.py`: `lobby -> hiding (45s) -> seeking (300s) -> ended (10s) -> lobby`
+- Round flow in `apps/api/app/services/room_manager.py`: `lobby -> hiding (30s) -> seeking (180s) -> ended (10s) -> lobby`; rounds start with as few as 2 connected players
 - Team assignment (seekers/hiders), elimination to spectator, basic win conditions, and phase timers
 - Networked arena prototype over room WebSocket: player state sync, remote players, seeker tagging, phase/round events
 - Meccha Chameleon-inspired hide-and-seek feel: smooth WASD + mouse movement, jump/crouch, lock/pose to camouflage as a hider, 1P/3P/spectator camera modes
 - Procedural character animation and game-friendly HUD/UI
-- Virtual/mobile controls (on-screen joystick, look pad, jump/sprint/crouch/lock/camera/tag buttons) for touch devices and smaller screens
+- Landscape-first mobile controls with a tactical COD-style HUD: symbol buttons for jump/sprint/crouch/prone/fire/ping/reload/paint/lock/decoy/taunt, a drag-to-aim look pad, and a rotate-device gate in portrait
+- Browser fullscreen arena, live in-game intel strip (online players, active hunts, rooms, blend score, ping), and reconnecting room WebSocket
+- Open-mic peer voice chat for everyone in the room over WebRTC mesh with `T` push-to-talk, mute, and reconnect re-announcement; no LiveKit keys required
+- Synthesized gameplay SFX with an SFX ON / SFX OFF toggle; settings and paint choices persist locally across exits
+- Installable PWA shell with an Android/iOS-style standalone display and landscape orientation
 - Bundled looping arena music with a visible MUSIC OFF / MUSIC ON toggle (default off until clicked)
 - **No-Docker local run**: API defaults to SQLite and in-memory rate limiting fallback when Redis is unavailable
 
@@ -47,8 +51,9 @@ Open the Vite URL (usually `http://localhost:5173`). Register/sign in, create/jo
 
 ## How to play
 - **Desktop:** WASD move, mouse look, Space jump, Shift sprint, C crouch, 1/2/3 camera (1P/3P/spectator), L lock/pose (camouflage prop form for hiders), F spectator follow in sandbox/spectator modes, click near hiders as seeker during seeking phase to tag.
-- **Mobile/touch:** on-screen joystick to move, drag look area to look, and action buttons for Jump/Sprint/Crouch/Lock/Cam/Tag.
-- **With friends vs others:** one player creates a public room and shares the room code/invite link; friends join the same room and set preferred team (auto/hider/seeker) to coordinate; additional players can join from lobby/quick match to fill the match. Minimum 4 active players required to start a round.
+- **Mobile/touch:** rotate to landscape, use the left joystick to move and the symbol buttons for jump/sprint/crouch/prone, drag the center pad to aim, and use the right symbol cluster for fire/ping/reload/tag or paint/pose/scan/lock.
+- **Voice:** everyone in the room connects automatically; use `T` for push-to-talk, or toggle to Open Mic. Mute/Leave Voice controls are in the voice bar.
+- **With friends vs others:** one player creates a public room and shares the room code/invite link; friends join the same room and set preferred team (auto/hider/seeker) to coordinate; additional players can join from lobby/quick match to fill the match. Minimum 2 active players required to start a round.
 
 ## Build / lint / test
 Web:
@@ -119,4 +124,5 @@ This repo is a monorepo with separate web and API services. A practical Render s
 
 ## Notes / limitations
 - Prototype phase: server manages phases/teams/elimination but client relays movement; full authoritative movement validation, anti-cheat, persistence of full match history, and horizontal scaling are future work.
-- Audio/BGM is bundled at `apps/web/public/audio/legacy.mp3` and starts only after the user enables it.
+- Audio/BGM is bundled at `apps/web/public/audio/legacy.mp3` and starts only after the user enables it; SFX are synthesized in-browser and respect the SFX toggle.
+- Voice uses a public STUN server and a peer-to-peer mesh; very restrictive NATs may need a TURN server for reliable audio.

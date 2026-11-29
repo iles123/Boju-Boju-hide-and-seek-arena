@@ -103,10 +103,24 @@ export type RoomListItem = {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
-let accessToken: string | null = null;
+const TOKEN_KEY = "boju-boju-access-token";
+
+let accessToken: string | null = (() => {
+  try {
+    return window.sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+})();
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+  try {
+    if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // storage may be disabled; in-memory auth still works
+  }
 }
 
 export function getAccessToken() {

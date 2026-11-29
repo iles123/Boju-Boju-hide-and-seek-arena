@@ -14,12 +14,13 @@ export type PaintMaterialProps = { map?: THREE.Texture; color?: string };
 export type PaintFor = (region: BodyRegionId) => PaintMaterialProps;
 export type PlayerMotion = { moving: boolean; grounded: boolean; speed: number };
 
-function HunterModel({ motion }: { motion: React.MutableRefObject<PlayerMotion> }) {
+export function HunterModel({ motion }: { motion: React.MutableRefObject<PlayerMotion> }) {
   const g = useRef<THREE.Group>(null);
   const lLeg = useRef<THREE.Mesh>(null);
   const rLeg = useRef<THREE.Mesh>(null);
   const lArm = useRef<THREE.Mesh>(null);
   const rArm = useRef<THREE.Mesh>(null);
+  const head = useRef<THREE.Group>(null);
   const t = useRef(0);
   useFrame((_, dt) => {
     t.current += dt;
@@ -31,46 +32,78 @@ function HunterModel({ motion }: { motion: React.MutableRefObject<PlayerMotion> 
     if (rLeg.current) rLeg.current.rotation.x = -swing;
     if (lArm.current) lArm.current.rotation.x = -swing * 0.8;
     if (rArm.current) rArm.current.rotation.x = swing * 0.8;
+    if (head.current) head.current.rotation.y = Math.sin(t.current * 1.1) * 0.08;
     if (g.current) g.current.position.y = idle * 0.2;
   });
   return (
     <group ref={g}>
-      <mesh castShadow position={[0, 0.82, 0]}>
-        <boxGeometry args={[0.56, 0.64, 0.36]} />
-        <meshStandardMaterial color="#b91c1c" metalness={0.25} roughness={0.45} />
+      <mesh castShadow position={[0, 0.84, 0]}>
+        <boxGeometry args={[0.62, 0.68, 0.38]} />
+        <meshStandardMaterial color="#b91c1c" metalness={0.28} roughness={0.42} />
       </mesh>
-      <mesh castShadow position={[0, 1.32, 0]}>
-        <boxGeometry args={[0.36, 0.34, 0.36]} />
-        <meshStandardMaterial color="#7f1d1d" metalness={0.3} roughness={0.4} />
+      <mesh castShadow position={[0, 0.88, 0.2]}>
+        <boxGeometry args={[0.5, 0.46, 0.08]} />
+        <meshStandardMaterial color="#1f2937" metalness={0.35} roughness={0.5} />
       </mesh>
-      <mesh castShadow position={[0, 1.38, 0.19]}>
-        <boxGeometry args={[0.24, 0.1, 0.04]} />
-        <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={0.5} />
+      <mesh position={[0, 1.02, 0.25]}>
+        <boxGeometry args={[0.4, 0.07, 0.03]} />
+        <meshStandardMaterial color="#ffc400" emissive="#ffc400" emissiveIntensity={0.25} />
       </mesh>
-      <mesh ref={lLeg} castShadow position={[-0.14, 0.33, 0]}>
-        <boxGeometry args={[0.17, 0.48, 0.19]} />
-        <meshStandardMaterial color="#1f2937" />
+      <mesh castShadow position={[-0.38, 1.12, 0]}>
+        <sphereGeometry args={[0.16, 12, 10]} />
+        <meshStandardMaterial color="#dc2626" metalness={0.25} roughness={0.45} />
       </mesh>
-      <mesh ref={rLeg} castShadow position={[0.14, 0.33, 0]}>
-        <boxGeometry args={[0.17, 0.48, 0.19]} />
-        <meshStandardMaterial color="#1f2937" />
+      <mesh castShadow position={[0.38, 1.12, 0]}>
+        <sphereGeometry args={[0.16, 12, 10]} />
+        <meshStandardMaterial color="#dc2626" metalness={0.25} roughness={0.45} />
       </mesh>
-      <mesh ref={lArm} castShadow position={[-0.4, 0.84, 0]}>
-        <boxGeometry args={[0.13, 0.44, 0.15]} />
-        <meshStandardMaterial color="#991b1b" />
+      <group ref={head} position={[0, 1.4, 0]}>
+        <mesh castShadow>
+          <sphereGeometry args={[0.22, 16, 14]} />
+          <meshStandardMaterial color="#7f1d1d" metalness={0.3} roughness={0.4} />
+        </mesh>
+        <mesh castShadow position={[0, -0.04, 0.14]}>
+          <boxGeometry args={[0.3, 0.12, 0.12]} />
+          <meshStandardMaterial color="#111827" metalness={0.5} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, -0.04, 0.21]}>
+          <boxGeometry args={[0.25, 0.07, 0.03]} />
+          <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={0.6} />
+        </mesh>
+        <mesh castShadow position={[0, 0.16, 0]}>
+          <boxGeometry args={[0.34, 0.06, 0.3]} />
+          <meshStandardMaterial color="#ffc400" />
+        </mesh>
+      </group>
+      <mesh castShadow position={[0, 0.92, -0.26]}>
+        <boxGeometry args={[0.34, 0.42, 0.16]} />
+        <meshStandardMaterial color="#374151" metalness={0.2} roughness={0.6} />
       </mesh>
-      <mesh ref={rArm} castShadow position={[0.4, 0.84, 0]}>
-        <boxGeometry args={[0.13, 0.44, 0.15]} />
-        <meshStandardMaterial color="#991b1b" />
+      <mesh ref={lLeg} castShadow position={[-0.15, 0.34, 0]}>
+        <boxGeometry args={[0.18, 0.5, 0.2]} />
+        <meshStandardMaterial color="#1f2937" roughness={0.7} />
       </mesh>
-      <group position={[0.4, 0.82, -0.24]}>
+      <mesh ref={rLeg} castShadow position={[0.15, 0.34, 0]}>
+        <boxGeometry args={[0.18, 0.5, 0.2]} />
+        <meshStandardMaterial color="#1f2937" roughness={0.7} />
+      </mesh>
+      <mesh castShadow position={[-0.15, 0.2, 0.11]}><boxGeometry args={[0.19, 0.12, 0.05]} /><meshStandardMaterial color="#ffc400" /></mesh>
+      <mesh castShadow position={[0.15, 0.2, 0.11]}><boxGeometry args={[0.19, 0.12, 0.05]} /><meshStandardMaterial color="#ffc400" /></mesh>
+      <mesh castShadow position={[-0.15, 0.06, -0.04]}><boxGeometry args={[0.2, 0.12, 0.3]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <mesh castShadow position={[0.15, 0.06, -0.04]}><boxGeometry args={[0.2, 0.12, 0.3]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      <mesh ref={lArm} castShadow position={[-0.42, 0.86, 0]}>
+        <boxGeometry args={[0.14, 0.46, 0.16]} />
+        <meshStandardMaterial color="#991b1b" roughness={0.6} />
+      </mesh>
+      <mesh ref={rArm} castShadow position={[0.42, 0.86, 0]}>
+        <boxGeometry args={[0.14, 0.46, 0.16]} />
+        <meshStandardMaterial color="#991b1b" roughness={0.6} />
+      </mesh>
+      <mesh castShadow position={[-0.42, 0.6, 0]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#111827" /></mesh>
+      <mesh castShadow position={[0.42, 0.6, 0]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#111827" /></mesh>
+      <group position={[0.42, 0.76, -0.26]}>
         <HunterGun scale={0.8} />
       </group>
-      <mesh castShadow position={[0, 0.92, -0.22]}>
-
-        <boxGeometry args={[0.28, 0.34, 0.12]} />
-        <meshStandardMaterial color="#374151" />
-      </mesh>
     </group>
   );
 }
@@ -99,13 +132,13 @@ export function HunterGun({ scale = 1 }: { scale?: number }) {
 }
 
 export function ChameleonHumanoid({ paintFor, motion }: { paintFor: PaintFor; motion: React.MutableRefObject<PlayerMotion> }) {
-
   const g = useRef<THREE.Group>(null);
   const lLeg = useRef<THREE.Mesh>(null);
   const rLeg = useRef<THREE.Mesh>(null);
   const lArm = useRef<THREE.Mesh>(null);
   const rArm = useRef<THREE.Mesh>(null);
   const tail = useRef<THREE.Mesh>(null);
+  const eyes = useRef<THREE.Group>(null);
   const t = useRef(0);
   useFrame((_, dt) => {
     t.current += dt;
@@ -118,44 +151,59 @@ export function ChameleonHumanoid({ paintFor, motion }: { paintFor: PaintFor; mo
     if (lArm.current) lArm.current.rotation.x = -swing * 0.8;
     if (rArm.current) rArm.current.rotation.x = swing * 0.8;
     if (tail.current) tail.current.rotation.z = Math.sin(t.current * 3) * 0.25 + 0.5;
+    if (eyes.current) eyes.current.rotation.y = Math.sin(t.current * 0.9) * 0.18;
     if (g.current) g.current.position.y = idle * 0.25;
   });
   return (
     <group ref={g}>
-      <mesh castShadow position={[0, 0.78, 0]}>
-        <boxGeometry args={[0.48, 0.58, 0.32]} />
-        <meshStandardMaterial {...paintFor("torso")} roughness={0.55} />
+      <mesh castShadow position={[0, 0.82, 0]}>
+        <sphereGeometry args={[0.3, 16, 14]} />
+        <meshStandardMaterial {...paintFor("torso")} roughness={0.58} />
       </mesh>
-      <mesh castShadow position={[0, 1.24, 0.02]}>
-        <sphereGeometry args={[0.19, 16, 16]} />
-        <meshStandardMaterial {...paintFor("head")} roughness={0.5} />
+      <mesh castShadow position={[0, 0.66, 0.22]}>
+        <sphereGeometry args={[0.19, 12, 10]} />
+        <meshStandardMaterial {...paintFor("torso")} roughness={0.72} />
       </mesh>
-      <mesh castShadow position={[0.08, 1.27, 0.16]}>
-        <sphereGeometry args={[0.045, 12, 12]} />
-        <meshStandardMaterial color="#ffffff" />
+      <mesh castShadow position={[0, 1.2, 0.02]}>
+        <sphereGeometry args={[0.22, 18, 16]} />
+        <meshStandardMaterial {...paintFor("head")} roughness={0.52} />
       </mesh>
-      <mesh castShadow position={[-0.08, 1.27, 0.16]}>
-        <sphereGeometry args={[0.045, 12, 12]} />
-        <meshStandardMaterial color="#ffffff" />
+      <group ref={eyes} position={[0, 1.23, 0.18]}>
+        <mesh castShadow position={[-0.09, 0, 0]}><sphereGeometry args={[0.065, 12, 12]} /><meshStandardMaterial color="#ffffff" /></mesh>
+        <mesh castShadow position={[0.09, 0, 0]}><sphereGeometry args={[0.065, 12, 12]} /><meshStandardMaterial color="#ffffff" /></mesh>
+        <mesh position={[-0.095, 0, 0.055]}><sphereGeometry args={[0.028, 10, 10]} /><meshStandardMaterial color="#0f172a" /></mesh>
+        <mesh position={[0.095, 0, 0.055]}><sphereGeometry args={[0.028, 10, 10]} /><meshStandardMaterial color="#0f172a" /></mesh>
+      </group>
+      <mesh castShadow position={[0, 1.42, -0.02]} rotation={[0, 0, -0.2]}>
+        <coneGeometry args={[0.07, 0.18, 6]} />
+        <meshStandardMaterial {...paintFor("head")} roughness={0.6} />
       </mesh>
-      <mesh ref={lLeg} castShadow position={[-0.13, 0.32, 0]}>
-        <boxGeometry args={[0.15, 0.44, 0.17]} />
+      <mesh castShadow position={[0, 1.12, 0.2]} rotation={[0.3, 0, 0]}>
+        <boxGeometry args={[0.14, 0.02, 0.02]} />
+        <meshStandardMaterial color="#0f172a" />
+      </mesh>
+      <mesh ref={lLeg} castShadow position={[-0.14, 0.34, 0]}>
+        <boxGeometry args={[0.16, 0.46, 0.18]} />
         <meshStandardMaterial {...paintFor("leg_l")} roughness={0.7} />
       </mesh>
-      <mesh ref={rLeg} castShadow position={[0.13, 0.32, 0]}>
-        <boxGeometry args={[0.15, 0.44, 0.17]} />
+      <mesh ref={rLeg} castShadow position={[0.14, 0.34, 0]}>
+        <boxGeometry args={[0.16, 0.46, 0.18]} />
         <meshStandardMaterial {...paintFor("leg_r")} roughness={0.7} />
       </mesh>
-      <mesh ref={lArm} castShadow position={[-0.34, 0.8, 0]}>
-        <boxGeometry args={[0.11, 0.4, 0.13]} />
+      <mesh castShadow position={[-0.14, 0.08, -0.05]}><boxGeometry args={[0.18, 0.1, 0.27]} /><meshStandardMaterial {...paintFor("foot_l")} roughness={0.75} /></mesh>
+      <mesh castShadow position={[0.14, 0.08, -0.05]}><boxGeometry args={[0.18, 0.1, 0.27]} /><meshStandardMaterial {...paintFor("foot_r")} roughness={0.75} /></mesh>
+      <mesh ref={lArm} castShadow position={[-0.36, 0.82, 0]}>
+        <boxGeometry args={[0.12, 0.42, 0.14]} />
         <meshStandardMaterial {...paintFor("arm_l")} roughness={0.6} />
       </mesh>
-      <mesh ref={rArm} castShadow position={[0.34, 0.8, 0]}>
-        <boxGeometry args={[0.11, 0.4, 0.13]} />
+      <mesh ref={rArm} castShadow position={[0.36, 0.82, 0]}>
+        <boxGeometry args={[0.12, 0.42, 0.14]} />
         <meshStandardMaterial {...paintFor("arm_r")} roughness={0.6} />
       </mesh>
-      <mesh ref={tail} castShadow position={[0, 0.62, -0.22]}>
-        <torusGeometry args={[0.12, 0.04, 8, 16, Math.PI * 1.3]} />
+      <mesh castShadow position={[-0.36, 0.56, 0]}><sphereGeometry args={[0.085, 10, 8]} /><meshStandardMaterial {...paintFor("hand_l")} roughness={0.65} /></mesh>
+      <mesh castShadow position={[0.36, 0.56, 0]}><sphereGeometry args={[0.085, 10, 8]} /><meshStandardMaterial {...paintFor("hand_r")} roughness={0.65} /></mesh>
+      <mesh ref={tail} castShadow position={[0, 0.58, -0.26]}>
+        <torusGeometry args={[0.16, 0.045, 8, 18, Math.PI * 1.35]} />
         <meshStandardMaterial {...paintFor("torso")} roughness={0.6} />
       </mesh>
     </group>

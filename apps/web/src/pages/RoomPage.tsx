@@ -4,30 +4,15 @@ import { api, getWsBase, type Room } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { RoomArena } from "../game/RoomArena";
 import { useGameStore } from "../game/store";
-import { RoomVoice } from "../components/RoomVoice";
+import { RoomVoice, type VoiceSignal } from "../components/RoomVoice";
+import { playSfx } from "../lib/sound";
 
-type WsMsg = { type?: string; roomId?: string; payload?: unknown };
+type WsMsg = { type?: string; roomId?: string; from?: string; payload?: unknown };
 type RemotePlayerState = { user_id?: string; username?: string; team?: string; alive?: boolean; is_spectator?: boolean; x?: number; y?: number; z?: number; yaw?: number; pitch?: number; mode?: string; locked?: boolean; paintColor?: string; tintColor?: string; camoScore?: number; pose?: string; size?: string };
 type DecoyState = { id?: string; owner_id?: string; username?: string; x?: number; y?: number; z?: number; yaw?: number; paintColor?: string; tintColor?: string; camoScore?: number; pose?: string; size?: string; locked?: boolean; dataUrl?: string };
 
-function playWhistle(forced: boolean) {
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(forced ? 880 : 1180, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(forced ? 1320 : 1560, ctx.currentTime + 0.16);
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.3);
-    osc.onended = () => void ctx.close();
-  } catch {
-    return;
-  }
+function playWhistle() {
+  playSfx("whistle");
 }
 
 export default function RoomPage() {
@@ -46,6 +31,11 @@ export default function RoomPage() {
   const [shots, setShots] = useState<Array<{ id: number; at: number; origin: number[]; direction: number[]; hit: boolean }>>([]);
   const [decoys, setDecoys] = useState<DecoyState[]>([]);
   const [roundEvent, setRoundEvent] = useState<string | null>(null);
+  const [voiceSignals, setVoiceSignals] = useState<VoiceSignal[]>([]);
+  const [connectionEpoch, setConnectionEpoch] = useState(0);
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const pingSentRef = useRef(0);
+  const voiceSeqRef = useRef(0);
   const [joinPassword, setJoinPassword] = useState("");
   const [joining, setJoining] = useState(false);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
@@ -54,6 +44,9 @@ export default function RoomPage() {
   const mountedRef = useRef(true);
   const lastPhaseRef = useRef<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const arenaShellRef = useRef<HTMLDivElement | null>(null);
 
   const myPlayer = useMemo(() => room?.players.find((p) => p.user_id === user?.id) ?? null, [room, user?.id]);
 
@@ -62,6 +55,7 @@ export default function RoomPage() {
     return () => {
       mountedRef.current = false;
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
     };
   }, []);
 
@@ -70,6 +64,17 @@ export default function RoomPage() {
       const cutoff = Date.now() - 700;
       setShots((prev) => prev.filter((s) => s.at > cutoff));
     }, 250);
+    return () => window.clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN && !pingSentRef.current) {
+        pingSentRef.current = performance.now();
+        ws.send(JSON.stringify({ type: "ping" }));
+      }
+    }, 4000);
     return () => window.clearInterval(t);
   }, []);
 
@@ -107,7 +112,11 @@ export default function RoomPage() {
       setStatus("Connecting WebSocket...");
 
       ws.onopen = () => {
-        if (mountedRef.current) setStatus("Connected");
+        reconnectAttemptsRef.current = 0;
+        if (mountedRef.current) {
+          setStatus("Connected");
+          setConnectionEpoch((value) => value + 1);
+        }
       };
       ws.onmessage = (ev) => {
         try {
@@ -118,7 +127,10 @@ export default function RoomPage() {
             setRoom(nextRoom);
             const ph = nextRoom?.phase;
             if (ph === "hiding" || ph === "seeking") setInArena(true);
-            if (ph === "lobby") setInArena(false);
+            if (ph === "lobby") {
+              setInArena(false);
+              if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+            }
             if (ph && ph !== lastPhaseRef.current && (ph === "lobby" || ph === "hiding")) {
               setRemotePaintTextures({});
               setShots([]);
@@ -126,6 +138,10 @@ export default function RoomPage() {
               setScores({});
               useGameStore.getState().setScore(0);
               useGameStore.getState().setGunState({ ammo: 12, reloading: false, reload_remaining: 0, slow_remaining: 0, cooldown_remaining: 0 });
+            }
+            if (ph && ph !== lastPhaseRef.current) {
+              if (ph === "hiding") playSfx("hiding");
+              if (ph === "seeking") playSfx("seeking");
             }
             lastPhaseRef.current = ph ?? null;
           }
@@ -164,7 +180,7 @@ export default function RoomPage() {
           if (msg.type === "hider.whistle") {
             const uid = typeof payload?.user_id === "string" ? payload.user_id : null;
             const forced = payload?.forced === true;
-            playWhistle(forced);
+            playWhistle();
             setRoundEvent(forced ? "A chameleon's whistle gave them away!" : uid === user?.id ? "Whistle sent — forced-taunt timer reset." : "A chameleon whistled nearby.");
           }
           if (msg.type === "gun.state") {
@@ -177,6 +193,8 @@ export default function RoomPage() {
               const at = Date.now();
               const id = at + Math.random();
               setShots((prev) => [...prev.filter((s) => at - s.at < 700), { id, at, origin, direction, hit: !!payload?.hit }]);
+              if (payload?.shooter_id === user?.id) playSfx(payload?.hit ? "hit" : "miss");
+              else if (payload?.hit) playSfx("eliminate");
               if (payload?.shooter_id === user?.id && !payload?.hit) setRoundEvent("Missed! Ammo penalty applied.");
               if (payload?.shooter_id === user?.id && payload?.hit) setRoundEvent("Hit confirmed!");
             }
@@ -192,20 +210,38 @@ export default function RoomPage() {
           }
           if (msg.type === "player.ping") {
             const target = typeof payload?.target_id === "string" ? payload.target_id : null;
+            playSfx("spot");
             setRoundEvent(payload?.first === true ? `Spot ping confirmed: ${target?.slice(0, 6) || "hider"} (+25)` : "Spot ping shared with hunters.");
           }
           if (msg.type === "player.eliminated") {
             const t = typeof payload?.target_id === "string" ? payload.target_id : null;
+            playSfx(t === user.id ? "lose" : "eliminate");
             setRoundEvent(t === user.id ? "You were eliminated. You are now spectating." : "A hider was eliminated.");
             if (t) setRemoteStates((prev) => ({ ...prev, [t]: { ...(prev[t] || {}), team: "spectator", alive: false, is_spectator: true } }));
           }
           if (msg.type === "round.ended") {
             const w = typeof payload?.winner_team === "string" ? payload.winner_team : null;
+            const myTeam = room?.players.find((p) => p.user_id === user?.id)?.team;
+            const won = w === "seekers" ? myTeam === "seeker" : w === "hiders" ? myTeam === "hider" : false;
+            playSfx(won ? "win" : "lose");
             setRoundEvent(w ? `Round ended: ${w} win!` : "Round ended.");
           }
           if (msg.type === "round.phase") {
             const ph = typeof payload?.phase === "string" ? payload.phase : null;
             if (ph) setRoundEvent(`Phase: ${ph}`);
+          }
+          if (msg.type === "pong" && pingSentRef.current) {
+            setLatencyMs(Math.round(performance.now() - pingSentRef.current));
+            pingSentRef.current = 0;
+          }
+          if (typeof msg.type === "string" && msg.type.startsWith("voice.") && msg.from) {
+            const signal: VoiceSignal = {
+              seq: ++voiceSeqRef.current,
+              type: msg.type as VoiceSignal["type"],
+              from: msg.from,
+              payload: (payload ?? {}) as Record<string, unknown>,
+            };
+            setVoiceSignals((prev) => [...prev.slice(-60), signal]);
           }
           if (msg.type === "error") {
             const p = payload as { message?: string } | undefined;
@@ -217,7 +253,17 @@ export default function RoomPage() {
       };
       ws.onclose = () => {
         if (wsRef.current === ws) wsRef.current = null;
-        if (mountedRef.current && !closingRef.current) setStatus("Disconnected");
+        if (!mountedRef.current || closingRef.current) return;
+        setStatus("Disconnected");
+        if (reconnectAttemptsRef.current < 4) {
+          const attempt = ++reconnectAttemptsRef.current;
+          const delay = Math.min(6000, 600 * 2 ** (attempt - 1));
+          reconnectTimerRef.current = window.setTimeout(() => {
+            if (mountedRef.current && !closingRef.current) void connectRoom();
+          }, delay);
+        } else {
+          setStatus("Disconnected — reconnect failed");
+        }
       };
       ws.onerror = () => {
         if (mountedRef.current) setError("WebSocket connection error");
@@ -250,6 +296,7 @@ export default function RoomPage() {
 
   async function leave() {
     closingRef.current = true;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     try {
       send("room.leave");
       if (roomId) await api.leaveRoom(roomId).catch(() => undefined);
@@ -265,6 +312,18 @@ export default function RoomPage() {
   }
 
   function startGame() { send("room.start", {}); }
+
+  function enterArena() {
+    setInArena(true);
+    window.requestAnimationFrame(() => {
+      void arenaShellRef.current?.requestFullscreen?.().catch(() => undefined);
+    });
+  }
+
+  function exitArena() {
+    setInArena(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }
 
   function setTeamPref(team: "auto" | "seeker" | "hider") {
     send("room.team_pref", { team });
@@ -309,7 +368,17 @@ export default function RoomPage() {
         {error && <p className="error">{error}</p>}
         {copyMsg && <p className="info">{copyMsg}</p>}
         {roundEvent && <p className="info">{roundEvent}</p>}
-        {room && <RoomVoice roomId={roomId} username={user?.username} />}
+        {room && user && (
+          <RoomVoice
+            roomId={roomId}
+            selfId={user.id}
+            username={user.username}
+            userIds={room.players.filter((p) => p.connected).map((p) => p.user_id)}
+            send={send}
+            signals={voiceSignals}
+            epoch={connectionEpoch}
+          />
+        )}
 
         {needsPasswordRetry && (
           <div className="row">
@@ -350,16 +419,16 @@ export default function RoomPage() {
                 <button className="btn secondary" onClick={startGame}>Start Hunt & Seek (host)</button>
               )}
               {roundActive && !inArena && (
-                <button className="btn" onClick={() => setInArena(true)}>Enter Arena</button>
+                <button className="btn" onClick={() => { playSfx("join"); enterArena(); }}>Enter Arena · Full Screen</button>
               )}
-              {inArena && <button className="btn secondary" onClick={() => setInArena(false)}>Exit Arena View</button>}
+              {inArena && <button className="btn secondary" onClick={exitArena}>Exit Arena View</button>}
               <Link className="btn secondary" to="/play">Greybox Sandbox</Link>
             </div>
-            <p className="muted small">Friends vs others: share the room code/link so your group joins the same room, pick preferred roles (Chameleon/Hunter) to coordinate (balanced automatically), then play together against other players. Minimum 4 active players to start.</p>
+            <p className="muted small">Friends vs others: share the room code/link so your group joins the same room, pick preferred roles (Chameleon/Hunter) to coordinate (balanced automatically), then play together against other players. Two players are enough to start — invite a friend and play now.</p>
 
             {inArena && (
-              <div className="arena-shell" style={{ height: "min(70vh, 620px)", minHeight: 420, borderRadius: 8, overflow: "hidden", border: "1px solid #334155", position: "relative" }}>
-                <RoomArena room={room} meId={user?.id || ""} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} scores={scores} shimmerIds={shimmerIds} shots={shots} notice={roundEvent} send={send} />
+              <div ref={arenaShellRef} className="arena-shell" style={{ height: "min(70vh, 620px)", minHeight: 420, borderRadius: 8, overflow: "hidden", border: "1px solid #334155", position: "relative" }}>
+                <RoomArena room={room} meId={user?.id || ""} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} scores={scores} shimmerIds={shimmerIds} shots={shots} notice={roundEvent} latency={latencyMs} send={send} />
               </div>
             )}
 

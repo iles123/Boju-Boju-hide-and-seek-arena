@@ -3,6 +3,7 @@ import { useGameStore, type HiderPose } from "./store";
 import { POSES } from "./paint";
 
 type TouchLayout = "hider" | "seeker" | "sandbox";
+type IconName = "jump" | "sprint" | "crouch" | "prone" | "paint" | "pose" | "sample" | "lock" | "decoy" | "taunt" | "fire" | "spot" | "reload" | "tag" | "cam" | "rotate";
 
 const POSE_CYCLE: HiderPose[] = POSES.map((p) => p.id);
 
@@ -12,6 +13,64 @@ function isTouchLike() {
     || window.matchMedia("(any-pointer: coarse)").matches
     || window.matchMedia("(max-width: 1024px)").matches
     || window.matchMedia("(max-height: 600px)").matches;
+}
+
+function Icon({ name }: { name: IconName }) {
+  const paths: Record<IconName, React.ReactNode> = {
+    jump: <><path d="M12 20V5" /><path d="m6 11 6-6 6 6" /></>,
+    sprint: <><path d="M3 18h4l3-11 4 7 2-4 5 8" /><path d="M3 6h5" /></>,
+    crouch: <><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M5 21h14" /></>,
+    prone: <><path d="M3 19h18" /><path d="M7 14h10" /><path d="m9 9 3-3 3 3" /></>,
+    paint: <><path d="M4 20h7" /><path d="m9 18 10-10-3-3-10 10-1 4 4-1Z" /></>,
+    pose: <><circle cx="12" cy="5" r="2" /><path d="M12 7v8" /><path d="m12 15-3 6" /><path d="m12 15 3 6" /><path d="M8 11h8" /></>,
+    sample: <><circle cx="12" cy="12" r="5" /><path d="M12 2v3" /><path d="M12 19v3" /><path d="M2 12h3" /><path d="M19 12h3" /></>,
+    lock: <><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><path d="M12 14v2" /></>,
+    decoy: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="M12 3v18" /><path d="m4 7.5 8 4.5 8-4.5" /></>,
+    taunt: <><path d="M4 10v4" /><path d="M8 7v10" /><path d="M12 4v16" /><path d="M16 8v8" /><path d="M20 10v4" /></>,
+    fire: <><circle cx="12" cy="12" r="6" /><path d="M12 2v4" /><path d="M12 18v4" /><path d="M2 12h4" /><path d="M18 12h4" /></>,
+    spot: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
+    reload: <><path d="M20 11a8 8 0 1 0-2 6" /><path d="M20 5v6h-6" /></>,
+    tag: <><circle cx="12" cy="12" r="8" /><path d="m8 12 3 3 5-6" /></>,
+    cam: <><rect x="3" y="7" width="13" height="10" rx="2" /><path d="m16 10 5-3v10l-5-3" /></>,
+    rotate: <><path d="M4 16a8 8 0 0 0 14 2" /><path d="M20 8A8 8 0 0 0 6 6" /><path d="M4 6v5h5" /><path d="M20 18v-5h-5" /></>,
+  };
+  return (
+    <svg className="touch-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {paths[name]}
+    </svg>
+  );
+}
+
+function TouchAction({
+  icon,
+  label,
+  className = "",
+  active = false,
+  onDown,
+  onUp,
+  onCancel,
+}: {
+  icon: IconName;
+  label: string;
+  className?: string;
+  active?: boolean;
+  onDown: () => void;
+  onUp?: () => void;
+  onCancel?: () => void;
+}) {
+  return (
+    <button
+      className={`touch-btn ${className} ${active ? "active" : ""}`}
+      aria-label={label}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={onCancel ?? onUp}
+      onPointerLeave={onUp}
+    >
+      <Icon name={icon} />
+      <span className="touch-btn-label">{label}</span>
+    </button>
+  );
 }
 
 export function VirtualControls({
@@ -36,6 +95,7 @@ export function VirtualControls({
   layout?: TouchLayout;
 }) {
   const [enabled, setEnabled] = useState(false);
+  const [landscape, setLandscape] = useState(true);
   const sprintOn = useGameStore((s) => s.virtual.sprint);
   const crouchOn = useGameStore((s) => s.virtual.crouch);
   const proneOn = useGameStore((s) => s.virtual.prone);
@@ -49,7 +109,10 @@ export function VirtualControls({
   const lookLast = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
-    const update = () => setEnabled(isTouchLike());
+    const update = () => {
+      setEnabled(isTouchLike());
+      setLandscape(window.innerWidth >= window.innerHeight);
+    };
     update();
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", update);
@@ -60,10 +123,22 @@ export function VirtualControls({
   }, []);
 
   useEffect(() => {
-    if (!enabled) useGameStore.getState().resetVirtual();
-  }, [enabled]);
+    if (!enabled || !landscape) useGameStore.getState().resetVirtual();
+  }, [enabled, landscape]);
 
   if (!enabled) return null;
+
+  if (!landscape) {
+    return (
+      <div className="rotate-gate" role="dialog" aria-label="Rotate your device">
+        <div className="rotate-card">
+          <div className="rotate-icon"><Icon name="rotate" /></div>
+          <strong>TURN SIDEWAYS</strong>
+          <span>BOJU BOJU plays in landscape. Rotate your phone for the full tactical view.</span>
+        </div>
+      </div>
+    );
+  }
 
   const hiderMode = layout === "hider" || (layout === "sandbox" && !!showPaint && !showCombat);
   const seekerMode = layout === "seeker" || (layout === "sandbox" && (!!showCombat || !!showTag));
@@ -146,16 +221,16 @@ export function VirtualControls({
 
   const stanceButtons = (
     <div className="touch-stance">
-      <button
-        className="touch-btn mini"
-        onPointerDown={() => useGameStore.getState().setVirtual({ jump: true })}
-        onPointerUp={() => useGameStore.getState().setVirtual({ jump: false })}
-        onPointerCancel={() => useGameStore.getState().setVirtual({ jump: false })}
-        onPointerLeave={() => useGameStore.getState().setVirtual({ jump: false })}
-      >Jump</button>
-      <button className={`touch-btn mini ${sprintOn ? "active" : ""}`} onPointerDown={() => useGameStore.getState().setVirtual({ sprint: !sprintOn })}>Sprint</button>
-      <button className={`touch-btn mini ${crouchOn ? "active" : ""}`} onPointerDown={() => useGameStore.getState().setVirtual({ crouch: !crouchOn })}>Crouch</button>
-      <button className={`touch-btn mini ${proneOn ? "active" : ""}`} onPointerDown={() => useGameStore.getState().setVirtual({ prone: !proneOn })}>Prone</button>
+      <TouchAction
+        icon="jump"
+        label="JUMP"
+        className="mini jump"
+        onDown={() => useGameStore.getState().setVirtual({ jump: true })}
+        onUp={() => useGameStore.getState().setVirtual({ jump: false })}
+      />
+      <TouchAction icon="sprint" label="SPRINT" className="mini" active={sprintOn} onDown={() => useGameStore.getState().setVirtual({ sprint: !sprintOn })} />
+      <TouchAction icon="crouch" label="CROUCH" className="mini" active={crouchOn} onDown={() => useGameStore.getState().setVirtual({ crouch: !crouchOn })} />
+      <TouchAction icon="prone" label="PRONE" className="mini" active={proneOn} onDown={() => useGameStore.getState().setVirtual({ prone: !proneOn })} />
     </div>
   );
 
@@ -172,7 +247,8 @@ export function VirtualControls({
         onPointerUp={onLookUp}
         onPointerCancel={onLookUp}
       >
-        <span className="touch-look-label">DRAG TO LOOK</span>
+        <span className="touch-look-label">DRAG TO AIM</span>
+        <span className="touch-look-cross"><Icon name="spot" /></span>
       </div>
       <div className="touch-left">
         {stanceButtons}
@@ -193,40 +269,40 @@ export function VirtualControls({
         <div className="touch-actions">
           {hiderMode && showPaint && (
             <>
-              <button className="touch-btn primary" onPointerDown={() => useGameStore.getState().setPaintOpen(!useGameStore.getState().paintOpen)}>Paint</button>
-              <button className="touch-btn" onPointerDown={cyclePose}>Pose</button>
-              <button className="touch-btn" onPointerDown={() => {
+              <TouchAction icon="paint" label="PAINT" className="primary" onDown={() => useGameStore.getState().setPaintOpen(!useGameStore.getState().paintOpen)} />
+              <TouchAction icon="pose" label="POSE" onDown={cyclePose} />
+              <TouchAction icon="sample" label="SCAN" onDown={() => {
                 useGameStore.getState().requestWorldSample();
                 useGameStore.getState().setHoldUpHelper(true);
-              }}>Sample</button>
-              <button className={`touch-btn ${lockedOn ? "active" : ""}`} onPointerDown={() => useGameStore.getState().setLocked(!lockedOn)}>Lock</button>
+              }} />
+              <TouchAction icon="lock" label="LOCK" active={lockedOn} onDown={() => useGameStore.getState().setLocked(!lockedOn)} />
             </>
           )}
           {hiderMode && showTricks && (
             <>
-              <button className="touch-btn" onPointerDown={() => onDecoy?.()}>Decoy</button>
-              <button className="touch-btn accent" onPointerDown={() => onWhistle?.()}>Taunt</button>
+              <TouchAction icon="decoy" label="DECOY" onDown={() => onDecoy?.()} />
+              <TouchAction icon="taunt" label="TAUNT" className="accent" onDown={() => onWhistle?.()} />
             </>
           )}
           {seekerMode && showCombat && (
             <>
-              <button className="touch-btn fire primary" onPointerDown={() => useGameStore.getState().triggerCombatAction("shoot")}>Fire</button>
-              <button className="touch-btn" onPointerDown={() => useGameStore.getState().triggerCombatAction("spot")}>Spot</button>
-              <button className="touch-btn" onPointerDown={() => useGameStore.getState().triggerCombatAction("reload")}>Reload</button>
+              <TouchAction icon="fire" label="FIRE" className="fire primary" onDown={() => useGameStore.getState().triggerCombatAction("shoot")} />
+              <TouchAction icon="spot" label="PING" onDown={() => useGameStore.getState().triggerCombatAction("spot")} />
+              <TouchAction icon="reload" label="RELOAD" onDown={() => useGameStore.getState().triggerCombatAction("reload")} />
             </>
           )}
-          {showTag && <button className={`touch-btn ${canTag ? "accent" : ""}`} onPointerDown={() => { if (canTag) onTag?.(); }}>Tag</button>}
+          {showTag && <TouchAction icon="tag" label="TAG" className={canTag ? "accent" : ""} onDown={() => { if (canTag) onTag?.(); }} />}
           {!hiderMode && !seekerMode && (
             <>
-              {showPaint && <button className="touch-btn" onPointerDown={() => useGameStore.getState().setPaintOpen(!useGameStore.getState().paintOpen)}>Paint</button>}
-              {showTricks && <button className="touch-btn" onPointerDown={() => onDecoy?.()}>Decoy</button>}
-              {showTricks && <button className="touch-btn" onPointerDown={() => onWhistle?.()}>Taunt</button>}
-              {showCombat && <button className="touch-btn fire" onPointerDown={() => useGameStore.getState().triggerCombatAction("shoot")}>Fire</button>}
-              {showCombat && <button className="touch-btn" onPointerDown={() => useGameStore.getState().triggerCombatAction("reload")}>Reload</button>}
-              {showCombat && <button className="touch-btn" onPointerDown={() => useGameStore.getState().triggerCombatAction("spot")}>Spot</button>}
+              {showPaint && <TouchAction icon="paint" label="PAINT" onDown={() => useGameStore.getState().setPaintOpen(!useGameStore.getState().paintOpen)} />}
+              {showTricks && <TouchAction icon="decoy" label="DECOY" onDown={() => onDecoy?.()} />}
+              {showTricks && <TouchAction icon="taunt" label="TAUNT" onDown={() => onWhistle?.()} />}
+              {showCombat && <TouchAction icon="fire" label="FIRE" className="fire" onDown={() => useGameStore.getState().triggerCombatAction("shoot")} />}
+              {showCombat && <TouchAction icon="reload" label="RELOAD" onDown={() => useGameStore.getState().triggerCombatAction("reload")} />}
+              {showCombat && <TouchAction icon="spot" label="PING" onDown={() => useGameStore.getState().triggerCombatAction("spot")} />}
             </>
           )}
-          <button className="touch-btn" onPointerDown={cycleCamera}>Cam</button>
+          <TouchAction icon="cam" label="CAM" onDown={cycleCamera} />
         </div>
       </div>
     </div>

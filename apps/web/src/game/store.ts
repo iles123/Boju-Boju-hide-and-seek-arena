@@ -1,4 +1,5 @@
 ﻿import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { HiderSize, PoseId } from "./paint";
 
 export type CameraMode = "first" | "third" | "spectator";
@@ -81,7 +82,9 @@ const emptyVirtual: VirtualInput = {
   jump: false, sprint: false, crouch: false, prone: false, lookDeltaX: 0, lookDeltaY: 0,
 };
 
-export const useGameStore = create<GameState>((set, get) => ({
+export const useGameStore = create<GameState>()(
+  persist(
+    (set, get) => ({
   cameraMode: "first",
   setCameraMode: (cameraMode) => set({ cameraMode }),
   locked: false,
@@ -146,6 +149,29 @@ export const useGameStore = create<GameState>((set, get) => ({
   setRoundPhase: (roundPhase) => set({ roundPhase }),
   combatAction: null,
   triggerCombatAction: (type) => set((s) => ({ combatAction: { type, seq: (s.combatAction?.seq ?? 0) + 1 } })),
-  sandboxMapId: "market",
-  setSandboxMapId: (sandboxMapId) => set({ sandboxMapId }),
-}));
+      sandboxMapId: "market",
+      setSandboxMapId: (sandboxMapId) => set({ sandboxMapId }),
+    }),
+    {
+      name: "boju-boju-session",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        cameraMode: state.cameraMode,
+        sensitivity: state.sensitivity,
+        fov: state.fov,
+        invertY: state.invertY,
+        headBob: state.headBob,
+        paintColor: state.paintColor,
+        pose: state.pose,
+        hiderSize: state.hiderSize,
+        holdUpHelper: state.holdUpHelper,
+        paintTextureDataUrl:
+          state.paintTextureDataUrl && state.paintTextureDataUrl.length < 500000
+            ? state.paintTextureDataUrl
+            : null,
+        paintCompleteness: state.paintCompleteness,
+        sandboxMapId: state.sandboxMapId,
+      }),
+    },
+  ),
+);

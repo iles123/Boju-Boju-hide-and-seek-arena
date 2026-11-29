@@ -1,4 +1,7 @@
-﻿import { Route, Routes } from "react-router-dom";
+﻿import { useEffect } from "react";
+import { Route, Routes } from "react-router-dom";
+import { playSfx } from "./lib/sound";
+import { useGameStore } from "./game/store";
 import { NavBar } from "./components/NavBar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
@@ -13,6 +16,23 @@ import RoomPage from "./pages/RoomPage";
 import PlayGreyboxPage from "./pages/PlayGreyboxPage";
 
 function App() {
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as HTMLElement | null)?.closest?.("button")) playSfx("click");
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
+  useEffect(() => {
+    let previous = useGameStore.getState().locked;
+    return useGameStore.subscribe((state) => {
+      if (state.locked === previous) return;
+      previous = state.locked;
+      playSfx(previous ? "lock" : "unlock");
+    });
+  }, []);
+
   return (
     <>
       <NavBar />

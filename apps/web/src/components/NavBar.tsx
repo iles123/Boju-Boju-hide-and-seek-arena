@@ -1,6 +1,7 @@
 ﻿import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { MusicToggle } from "./MusicToggle";
+import { SfxToggle } from "./SfxToggle";
 
 export function NavBar() {
   const { user, logout } = useAuth();
@@ -10,6 +11,7 @@ export function NavBar() {
         <Link to="/" className="brand">BOJU BOJU: Hunt &amp; Seek</Link>
         <nav className="nav-links">
           <MusicToggle />
+          <SfxToggle />
           <NavLink to="/">Home</NavLink>
           <NavLink to="/play">Practice</NavLink>
           {user ? (

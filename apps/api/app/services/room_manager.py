@@ -21,8 +21,9 @@ RoomStatus = Literal["lobby", "starting", "in_progress"]
 RoundPhase = Literal["lobby", "hiding", "seeking", "ended"]
 MapId = Literal["market", "warehouse", "rooftops", "garden", "arcade"]
 
-HIDING_SECONDS = 45
-SEEKING_SECONDS = 300
+MIN_PLAYERS = 2
+HIDING_SECONDS = 30
+SEEKING_SECONDS = 180
 ENDED_SECONDS = 10
 PAINT_DATA_PREFIX = "data:image/png;base64,"
 PAINT_DATA_PREFIXES = (PAINT_DATA_PREFIX, "data:image/webp;base64,")
@@ -386,7 +387,7 @@ class RoomManager:
 
     def _can_autostart(self, room: Room) -> bool:
         active = [p for p in room.players.values() if not p.is_spectator and p.connected]
-        if len(active) < 4:
+        if len(active) < MIN_PLAYERS:
             return False
         if room.status != "lobby":
             return False
@@ -403,8 +404,8 @@ class RoomManager:
             if not autostart and room.host_id != user_id:
                 raise ValueError("Only host can start the game")
             active = [p for p in room.players.values() if not p.is_spectator and p.connected]
-            if len(active) < 4:
-                raise ValueError("Need at least 4 connected players to start")
+            if len(active) < MIN_PLAYERS:
+                raise ValueError(f"Need at least {MIN_PLAYERS} connected players to start")
             if autostart and not all(p.is_ready for p in active):
                 raise ValueError("All active players must be ready")
             # assign teams (respect lobby preferences when possible, keep balance)

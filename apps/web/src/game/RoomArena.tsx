@@ -3,9 +3,10 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
-import type { Room, RoomPlayer } from "../lib/api";
+import { getArenaStats, type ArenaStats, type Room, type RoomPlayer } from "../lib/api";
+import { playSfx } from "../lib/sound";
 import { ArenaMap, getMapDef, pickHiderSpawn } from "./components/maps";
-import { CamouflageForm, ChameleonHumanoid, HunterGun, PlayerRig, type PaintFor, type PlayerMotion, type PlayerPose } from "./components/PlayerRig";
+import { CamouflageForm, ChameleonHumanoid, HunterModel, PlayerRig, type PaintFor, type PlayerMotion, type PlayerPose } from "./components/PlayerRig";
 
 import { SpectatorRig } from "./components/SpectatorRig";
 import { MouseLook } from "./MouseLook";
@@ -102,68 +103,6 @@ function CamouflageFormRemote({ pose, color, locked, camoScore = 0 }: { pose: st
   );
 }
 
-function HunterRemote({ motion }: { motion: React.MutableRefObject<PlayerMotion> }) {
-  const g = useRef<THREE.Group>(null);
-  const lLeg = useRef<THREE.Mesh>(null);
-  const rLeg = useRef<THREE.Mesh>(null);
-  const lArm = useRef<THREE.Mesh>(null);
-  const rArm = useRef<THREE.Mesh>(null);
-  const t = useRef(Math.random() * Math.PI * 2);
-  useFrame((_, dt) => {
-    t.current += dt;
-    const { moving, speed } = motion.current;
-    const sf = THREE.MathUtils.clamp(speed / 4, 0.6, 1.8);
-    const swing = moving ? Math.sin(t.current * 10.5 * sf) * 0.5 : 0;
-    if (lLeg.current) lLeg.current.rotation.x = swing;
-    if (rLeg.current) rLeg.current.rotation.x = -swing;
-    if (lArm.current) lArm.current.rotation.x = -swing * 0.8;
-    if (rArm.current) rArm.current.rotation.x = swing * 0.8;
-    if (g.current) g.current.position.y = Math.sin(t.current * 2.2) * 0.02;
-  });
-  return (
-    <group ref={g}>
-      <mesh castShadow position={[0, 0.82, 0]}><boxGeometry args={[0.56, 0.64, 0.36]} /><meshStandardMaterial color="#b91c1c" metalness={0.25} roughness={0.45} /></mesh>
-      <mesh castShadow position={[0, 1.32, 0]}><boxGeometry args={[0.36, 0.34, 0.36]} /><meshStandardMaterial color="#7f1d1d" /></mesh>
-      <mesh castShadow position={[0, 1.38, 0.19]}><boxGeometry args={[0.24, 0.1, 0.04]} /><meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={0.5} /></mesh>
-      <mesh ref={lLeg} castShadow position={[-0.14, 0.33, 0]}><boxGeometry args={[0.17, 0.48, 0.19]} /><meshStandardMaterial color="#1f2937" /></mesh>
-      <mesh ref={rLeg} castShadow position={[0.14, 0.33, 0]}><boxGeometry args={[0.17, 0.48, 0.19]} /><meshStandardMaterial color="#1f2937" /></mesh>
-      <mesh ref={lArm} castShadow position={[-0.4, 0.84, 0]}><boxGeometry args={[0.13, 0.44, 0.15]} /><meshStandardMaterial color="#991b1b" /></mesh>
-      <mesh ref={rArm} castShadow position={[0.4, 0.84, 0]}><boxGeometry args={[0.13, 0.44, 0.15]} /><meshStandardMaterial color="#991b1b" /></mesh>
-      <group position={[0.4, 0.82, -0.24]}><HunterGun scale={0.8} /></group>
-    </group>
-
-  );
-}
-
-function ChameleonRemote({ color, motion }: { color: string; motion: React.MutableRefObject<PlayerMotion> }) {
-  const g = useRef<THREE.Group>(null);
-  const lLeg = useRef<THREE.Mesh>(null);
-  const rLeg = useRef<THREE.Mesh>(null);
-  const lArm = useRef<THREE.Mesh>(null);
-  const rArm = useRef<THREE.Mesh>(null);
-  const t = useRef(Math.random() * Math.PI * 2);
-  useFrame((_, dt) => {
-    t.current += dt;
-    const { moving, speed } = motion.current;
-    const sf = THREE.MathUtils.clamp(speed / 4, 0.6, 1.8);
-    const swing = moving ? Math.sin(t.current * 10.2 * sf) * 0.45 : 0;
-    if (lLeg.current) lLeg.current.rotation.x = swing;
-    if (rLeg.current) rLeg.current.rotation.x = -swing;
-    if (lArm.current) lArm.current.rotation.x = -swing * 0.8;
-    if (rArm.current) rArm.current.rotation.x = swing * 0.8;
-    if (g.current) g.current.position.y = Math.sin(t.current * 2.1) * 0.02;
-  });
-  return (
-    <group ref={g}>
-      <mesh castShadow position={[0, 0.78, 0]}><boxGeometry args={[0.48, 0.58, 0.32]} /><meshStandardMaterial color={color} roughness={0.55} /></mesh>
-      <mesh castShadow position={[0, 1.24, 0.02]}><sphereGeometry args={[0.19, 16, 16]} /><meshStandardMaterial color={color} roughness={0.5} /></mesh>
-      <mesh ref={lLeg} castShadow position={[-0.13, 0.32, 0]}><boxGeometry args={[0.15, 0.44, 0.17]} /><meshStandardMaterial color="#334155" /></mesh>
-      <mesh ref={rLeg} castShadow position={[0.13, 0.32, 0]}><boxGeometry args={[0.15, 0.44, 0.17]} /><meshStandardMaterial color="#334155" /></mesh>
-      <mesh ref={lArm} castShadow position={[-0.34, 0.8, 0]}><boxGeometry args={[0.11, 0.4, 0.13]} /><meshStandardMaterial color={color} /></mesh>
-      <mesh ref={rArm} castShadow position={[0.34, 0.8, 0]}><boxGeometry args={[0.11, 0.4, 0.13]} /><meshStandardMaterial color={color} /></mesh>
-    </group>
-  );
-}
 
 function RemotePlayer({ state, label, paintTexture, shimmer, hideTag }: { state: RemoteState; label: string; paintTexture?: string; shimmer?: boolean; hideTag?: boolean }) {
   const ref = useRef<THREE.Group>(null);
@@ -199,11 +138,10 @@ function RemotePlayer({ state, label, paintTexture, shimmer, hideTag }: { state:
   return (
     <group ref={ref} position={[state.x ?? 0, state.y ?? 2, state.z ?? 20]}>
       <group position={[0, -off, 0]} scale={isSeeker ? 1 : getSizeScale(state.size)}>
-        {isSeeker ? <HunterRemote motion={motion} />
-          : paintTexture ? (useCamouflage
+        {isSeeker ? <HunterModel motion={motion} />
+          : useCamouflage
             ? <CamouflageForm pose={getPose(pose).id} paintColor={tint} paintFor={paintFor} locked={locked} camoScore={state.camoScore} />
-            : <ChameleonHumanoid paintFor={paintFor} motion={motion} />)
-          : useCamouflage ? <CamouflageFormRemote pose={pose} color={tint} locked={locked} camoScore={state.camoScore} /> : <ChameleonRemote color={tint} motion={motion} />}
+            : <ChameleonHumanoid paintFor={paintFor} motion={motion} />}
       </group>
       {shimmer && (
         <mesh position={[0, -off + 0.75, 0]}>
@@ -402,7 +340,7 @@ function isTouchLikeEvent(e: React.PointerEvent | PointerEvent | unknown) {
   return pe?.pointerType === "touch" || pe?.pointerType === "pen";
 }
 
-export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextures, decoys, scores, shimmerIds, shots, notice, send }: {
+export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextures, decoys, scores, shimmerIds, shots, notice, latency, send }: {
   room: Room;
   meId: string;
   myPlayer: RoomPlayer | null;
@@ -413,6 +351,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   shimmerIds: Record<string, number>;
   shots: Shot[];
   notice?: string | null;
+  latency?: number | null;
   send: (type: string, payload?: unknown) => void;
 }) {
   const myPoseRef = useRef<PlayerPose | null>(null);
@@ -426,6 +365,36 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   const setActiveSheet = useGameStore((s) => s.setActiveSheet);
   const camoOpen = activeSheet === "camo";
   const hudOpen = activeSheet === "hud";
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [insights, setInsights] = useState<ArenaStats | null>(null);
+  const lastTickRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      void getArenaStats()
+        .then((next) => { if (active) setInsights(next); })
+        .catch(() => undefined);
+    };
+    load();
+    const t = window.setInterval(load, 12000);
+    return () => { active = false; window.clearInterval(t); };
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setIsFullscreen(false);
+    }
+  }
 
   const paintColor = useGameStore((s) => s.paintColor);
   const setPaintColor = useGameStore((s) => s.setPaintColor);
@@ -463,6 +432,14 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   const seekers = room.players.filter(p => p.team === "seeker").length;
   const hidersAlive = room.players.filter(p => p.team === "hider" && p.alive !== false).length;
   const mapDef = getMapDef(room.map_id);
+
+  useEffect(() => {
+    if (remaining !== null && remaining > 0 && remaining <= 5 && remaining !== lastTickRef.current) {
+      lastTickRef.current = remaining;
+      playSfx("countdown");
+    }
+    if (remaining === null || remaining > 5) lastTickRef.current = null;
+  }, [remaining]);
 
   useEffect(() => {
     if (phase === "hiding" || phase === "lobby") paintUploadedRef.current = false;
@@ -561,7 +538,10 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
         <div className={`game-topbar huntseek-topbar ${hudOpen ? "mobile-open" : ""}`}>
 
           <div className="arena-hud-stats">
-            <strong className="brand-pill">Meccha Hunt & Seek</strong>
+            <strong className="brand-pill">BOJU BOJU ARENA</strong>
+            <button className="hud-icon-btn" onClick={() => void toggleFullscreen()} title="Toggle fullscreen">
+              {isFullscreen ? "EXIT FULL" : "FULL SCREEN"}
+            </button>
             <span className="badge">Map: {mapDef.name}</span>
             <span className={`badge ${phase === "seeking" ? "live" : ""}`}>Phase: {phase}{remaining != null ? ` ${remaining}s` : ""}</span>
             <span className={`badge ${role === "seeker" ? "seeker" : role === "hider" ? "hider" : ""}`}>You: {role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}{myPlayer?.alive === false ? " (caught)" : ""}</span>
@@ -581,8 +561,16 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
           </div>
           <div className={`phase-banner ${phaseClass}`}>{statusText}</div>
         </div>
-        {(eventMsg || notice) && <div className="game-locked" style={{ top: 86 }}>{eventMsg || notice}</div>}
-        {canTagNow && seekerCanTag && <div className="game-locked pulse-danger" style={{ top: 128, background: "rgba(220,38,38,0.92)" }}>Target nearby! Aim & fire (Q pings for your team)</div>}
+        <div className={`insight-strip ${hudOpen ? "mobile-open" : ""}`}>
+          <span className="insight-live"><i /> LIVE INTEL</span>
+          <span>Online <b>{insights?.players_online ?? 0}</b></span>
+          <span>Hunts <b>{insights?.live_hunts ?? 0}</b></span>
+          <span>Rooms <b>{insights?.open_lobbies ?? 0}</b></span>
+          <span>Blend <b>{role === "hider" ? camoScore : "—"}</b></span>
+          <span>Ping <b className={(latency ?? 0) > 150 ? "bad-text" : "good-text"}>{latency != null ? `${latency}ms` : "—"}</b></span>
+        </div>
+        {(eventMsg || notice) && <div className="game-locked" style={{ top: 116 }}>{eventMsg || notice}</div>}
+        {canTagNow && seekerCanTag && <div className="game-locked pulse-danger" style={{ top: 158, background: "rgba(220,38,38,0.92)" }}>Target nearby! Aim & fire (Q pings for your team)</div>}
         {seekerCanTag && (
           <div className={`hunter-fire-guide ${hudOpen ? "mobile-sheet-open" : ""}`}>
             <strong>HUNTER CONTROLS — AIM &amp; FIRE</strong>

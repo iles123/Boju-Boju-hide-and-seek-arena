@@ -59,11 +59,11 @@ A web-based 3D multiplayer hide-and-seek game where **Chameleons (Hiders)** pain
    - Map vote (from available pool; weighted/random fallback).
    - Select body type/name/cosmetic shape-only options.
    - Host chooses room voice-rule preset and configurable round settings (within allowed bounds).
-2. **Prep Phase** (default **75s**, configurable)
+ 2. **Prep Phase** (default **30s**, configurable)
    - Hiders spawn into map, explore, pick a spot, paint, pose, and lock in.
    - Seekers wait in a **sealed spawn room** with countdown; cannot see map.
    - Hider paint is local/WIP; other players see neutral/white body during prep.
-3. **Seek Phase** (default **300s / 5 min**, configurable)
+ 3. **Seek Phase** (default **180s / 3 min**, configurable)
    - Seekers released with guns and hunt.
    - Hider painting locked at prep end; hiders must remain still to preserve camouflage advantage.
    - Eliminated hiders become spectators (free-fly cam, spectator-only voice channel).

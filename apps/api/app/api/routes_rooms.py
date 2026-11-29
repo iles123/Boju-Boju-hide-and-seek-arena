@@ -147,6 +147,14 @@ async def room_ws(websocket: WebSocket, room_id: str, ticket: str):
                     await room_manager.handle_paint_upload(room_id, user.id, payload)
                 except ValueError as e:
                     await websocket.send_json({"type": "error", "payload": {"message": str(e)}})
+            elif mtype in {"voice.join", "voice.leave", "voice.offer", "voice.answer", "voice.ice"}:
+                if isinstance(payload, dict):
+                    allowed = {"to", "sdp", "type", "candidate", "muted"}
+                    signal = {k: v for k, v in payload.items() if k in allowed}
+                    if sum(len(str(v)) for v in signal.values()) <= 40000:
+                        await room_manager.broadcast_to_room(
+                            room_id, {"type": mtype, "from": user.id, "payload": signal}
+                        )
             elif mtype == "ping":
                 await websocket.send_json({"type": "pong"})
             else:
@@ -157,6 +165,9 @@ async def room_ws(websocket: WebSocket, room_id: str, ticket: str):
     except Exception:
         pass
     finally:
+        await room_manager.broadcast_to_room(
+            room_id, {"type": "voice.leave", "from": user.id, "payload": {}}
+        )
         await room_manager.detach_connection(room_id, user.id, websocket)
         await room_manager.mark_disconnected(room_id, user.id)
         await room_manager.broadcast_room_state(room_id)
