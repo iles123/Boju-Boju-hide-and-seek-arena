@@ -970,3 +970,32 @@ input:focus { outline: none; border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .poster-ring, .rotate-ring, .rotate-visual > svg, .splash-glow, .splash-ring, .splash-progress i, .splash-mark, .splash-screen { animation: none !important; }
 }
+
+.admin-page .auth-badge { display: inline-flex; margin-bottom: 8px; }
+.admin-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.admin-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.admin-panel { margin: 0; background: #0b0b0b; border-color: var(--line); }
+.admin-search, .admin-page label input { width: 100%; min-width: 0; background: #0a0a0a; border-color: var(--line); color: var(--text); border-radius: 12px; }
+.admin-search { max-width: 280px; }
+.admin-list { display: grid; gap: 8px; max-height: 560px; overflow: auto; }
+.admin-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,0.02); }
+.admin-user { display: grid; gap: 4px; min-width: 0; }
+.admin-tags { gap: 6px; }
+.admin-badge { display: inline-flex; padding: 3px 8px; border: 1px solid rgba(255,176,0,0.3); border-radius: 999px; background: rgba(255,176,0,0.08); color: var(--accent); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+.admin-badge.danger { border-color: rgba(255,95,87,0.35); background: rgba(255,95,87,0.12); color: #ffb4ae; }
+.admin-badge.warning { border-color: rgba(255,176,0,0.35); background: rgba(255,176,0,0.12); color: #ffd98a; }
+.admin-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.admin-actions .btn { min-height: 36px; padding: 7px 14px; font-size: 11px; }
+.report-row { display: block; }
+.report-row p { margin: 8px 0; line-height: 1.45; }
+@media (max-width: 1000px) {
+  .admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-row { align-items: flex-start; flex-direction: column; }
+  .admin-actions { justify-content: flex-start; }
+  .admin-actions .btn { flex: 1 1 120px; }
+  .admin-search { max-width: none; }
+}

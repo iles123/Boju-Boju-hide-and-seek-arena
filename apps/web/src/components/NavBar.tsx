@@ -24,6 +24,7 @@ export function NavBar() {
             <>
               <NavLink to="/lobby">Lobby</NavLink>
               <NavLink to="/profile">Profile</NavLink>
+              {(user.role === "admin" || user.role === "moderator") && <NavLink to="/admin">Admin</NavLink>}
               <button className="link-btn" onClick={() => void logout()}>Logout</button>
             </>
           ) : (

@@ -55,6 +55,29 @@ export type ArenaStats = {
   registered_players: number;
 };
 
+export type AdminUser = {
+  id: string;
+  email: string;
+  username: string;
+  role: string;
+  is_verified: boolean;
+  is_banned: boolean;
+  is_muted: boolean;
+  created_at: string;
+  last_login: string | null;
+};
+
+export type AdminReport = {
+  id: string;
+  reporter_id: string;
+  target_user_id: string;
+  reason: string;
+  room_id: string | null;
+  occurred_at: string | null;
+  status: string;
+  created_at: string;
+};
+
 export type MapId = "market" | "warehouse" | "rooftops" | "garden" | "arcade";
 
 export type RoomPlayer = {
@@ -219,6 +242,28 @@ export const api = {
   verifyEmail: (body: { token: string }) =>
     request<MessageResponse>("/auth/verify-email", { method: "POST", body: JSON.stringify(body) }),
   wsTicket: () => request<{ ticket: string; expires_in: number }>("/auth/ws-ticket", { method: "POST" }),
+  listAdminUsers: () => request<AdminUser[]>("/admin/users"),
+  listAdminReports: () => request<AdminReport[]>("/admin/reports"),
+  banUser: (userId: string, reason = "") =>
+    request<MessageResponse>(`/admin/users/${encodeURIComponent(userId)}/ban`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  unbanUser: (userId: string, reason = "") =>
+    request<MessageResponse>(`/admin/users/${encodeURIComponent(userId)}/unban`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  muteUser: (userId: string, reason = "") =>
+    request<MessageResponse>(`/admin/users/${encodeURIComponent(userId)}/mute`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  unmuteUser: (userId: string, reason = "") =>
+    request<MessageResponse>(`/admin/users/${encodeURIComponent(userId)}/unmute`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
   listRooms: () => request<RoomListItem[]>("/rooms"),
   createRoom: (body: { name: string; is_public: boolean; password?: string | null; map_id?: MapId }) =>
     request<Room>("/rooms", { method: "POST", body: JSON.stringify(body) }),

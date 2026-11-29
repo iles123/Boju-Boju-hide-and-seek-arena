@@ -96,3 +96,13 @@ async def mute_user(user_id: str, payload: AdminActionRequest, db: AsyncSession 
     user.is_muted = True
     await db.commit()
     return MessageResponse(message="User muted")
+
+
+@router.post("/admin/users/{user_id}/unmute", response_model=MessageResponse)
+async def unmute_user(user_id: str, payload: AdminActionRequest, db: AsyncSession = Depends(get_db), _: User = Depends(get_current_admin)):
+    user = await db.get(User, user_id)
+    if not user:
+        return MessageResponse(message="User not found")
+    user.is_muted = False
+    await db.commit()
+    return MessageResponse(message="User unmuted")
