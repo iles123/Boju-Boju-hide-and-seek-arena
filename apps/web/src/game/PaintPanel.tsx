@@ -254,7 +254,7 @@ export function PaintPanel({
             <div className="preview-ctrl row small"><span>Drag the mirror to rotate; paint the UV canvas below</span><input type="range" min={-180} max={180} value={previewRot} onChange={e=>setPreviewRot(+e.target.value)} /></div>
             <div className="paint-preview-row">
               <div className="paint-mirror">
-                <MirrorPreview textures={previewTextures} color={sampledWorldColor || paintColor} rotation={previewRot} />
+                <MirrorPreview textures={previewTextures} color={sampledWorldColor ? "#ffffff" : paintColor} rotation={previewRot} />
                 <div className="small muted mirror-label">Mirror preview</div>
               </div>
               <PaintCanvasView canvasRef={canvasRef} onDown={onDown} onMove={onMove} onUp={onUp} />

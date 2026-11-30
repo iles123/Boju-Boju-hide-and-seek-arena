@@ -655,9 +655,9 @@ export function PlayerRig({
   useEffect(() => () => {
     if (regionTextures) Object.values(regionTextures).forEach((tex) => tex.dispose());
   }, [regionTextures]);
-  const tintColor = sampledWorldColor || paintColor;
+  const tintColor = paintColor;
   const camoScore = computeCamoScore({ pose: poseSel, size: hiderSize, locked: lockedProp, paintCompleteness, sampledWorldColor });
-  const paintFor: PaintFor = (region) => regionTextures ? { map: regionTextures[region], color: tintColor } : { color: tintColor };
+  const paintFor: PaintFor = (region) => regionTextures ? { map: regionTextures[region], color: "#ffffff" } : { color: tintColor };
   const bobTime = useRef(0);
   const jumpStartY = useRef<number | null>(null);
   const poseAcc = useRef(0);

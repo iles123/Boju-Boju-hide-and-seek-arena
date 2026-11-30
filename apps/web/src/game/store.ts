@@ -109,7 +109,7 @@ export const useGameStore = create<GameState>()(
     return { dx, dy };
   },
   paintColor: "#f8fafc",
-  setPaintColor: (paintColor) => set({ paintColor }),
+  setPaintColor: (paintColor) => set({ paintColor, sampledWorldColor: null }),
   pose: "stand",
   setPose: (pose) => set({ pose }),
   hiderSize: "normal",

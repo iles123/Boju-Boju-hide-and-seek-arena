@@ -92,7 +92,9 @@ a { color: inherit; text-decoration: none; }
 .touch-btn.accent { background: rgba(220,38,38,0.88); border-color: rgba(255,255,255,0.5); }
 .touch-btn.active { background: rgba(15,118,110,0.95); border-color: #5eead4; }
 .touch-btn.fire { background: rgba(239,68,68,0.94); border-color: #fca5a5; min-width: 84px; }
-.arena-shell { width: 100%; }
+.arena-shell { width: 100%; height: min(70vh, 620px); min-height: 420px; border-radius: 8px; overflow: hidden; border: 1px solid #334155; position: relative; }
+.arena-shell:fullscreen, .arena-shell:-webkit-full-screen { width: 100vw !important; height: 100dvh !important; max-width: none !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: #050814; }
+.arena-shell:fullscreen .game-root, .arena-shell:-webkit-full-screen .game-root { inset: 0 !important; }
 .touch-joystick { position: relative; width: 132px; height: 132px; touch-action: none; }
 .touch-joystick-base { position: absolute; inset: 0; border-radius: 999px; background: rgba(10,16,30,0.42); border: 2px solid rgba(255,255,255,0.38); box-shadow: inset 0 0 0 12px rgba(255,255,255,0.05), 0 8px 20px rgba(0,0,0,0.3); }
 .touch-joystick-label { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); pointer-events: none; font-size: 10px; font-weight: 700; letter-spacing: 0.18em; color: rgba(255,255,255,0.6); }
@@ -707,8 +709,7 @@ input:focus { outline: none; border-color: var(--accent); }
 .bad-text { color: #fb7185 !important; }
 .good-text { color: #4ade80 !important; }
 
-.arena-shell:fullscreen { width: 100vw !important; height: 100vh !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: #050814; }
-.arena-shell:fullscreen .game-root { inset: 0; }
+
 
 @keyframes danfo-march { from { background-position: 0 0; } to { background-position: 56px 0; } }
 @keyframes voice-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); } 50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); } }
@@ -906,7 +907,7 @@ input:focus { outline: none; border-color: var(--accent); }
 @keyframes splashLoad { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes splashFade { to { opacity: 0; visibility: hidden; } }
 
-.arena-shell:fullscreen { width: 100vw !important; height: 100dvh !important; }
+
 .disguise-row { align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
 .disguise-label { color: var(--accent); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
 .disguise-row .pose-btn { min-height: 34px; padding: 6px 12px; font-size: 11px; }
@@ -933,7 +934,7 @@ input:focus { outline: none; border-color: var(--accent); }
   .mobile-back { display: inline-flex; }
   .mobile-audio-dock, .arena-audio-dock { display: flex; }
   .nav-links .music-toggle, .nav-links .sfx-toggle { display: none; }
-  .mobile-arena { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; z-index: 8000; }
+
   .arena-exit { display: inline-flex; position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; z-index: 9999; }
   .nav-links { gap: 6px; }
   .nav-links a, .nav .link-btn { font-size: 11px; }

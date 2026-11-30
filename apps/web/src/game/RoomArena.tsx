@@ -48,7 +48,7 @@ function useRemotePaintFor(dataUrl: string | undefined, fallbackColor: string, t
   useEffect(() => () => {
     if (textures) Object.values(textures).forEach((t) => t.dispose());
   }, [textures]);
-  return useMemo(() => (region) => textures ? { map: textures[region], color: tintColor || "#ffffff" } : { color: tintColor || fallbackColor }, [textures, fallbackColor, tintColor]);
+  return useMemo(() => (region) => textures ? { map: textures[region], color: "#ffffff" } : { color: tintColor || fallbackColor }, [textures, fallbackColor, tintColor]);
 }
 
 function poseOffset(pose: string) {
@@ -348,7 +348,10 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
+      else {
+        const el = (document.querySelector(".arena-shell") as HTMLElement | null) ?? document.documentElement;
+        await el.requestFullscreen();
+      }
     } catch {
       setIsFullscreen(false);
     }

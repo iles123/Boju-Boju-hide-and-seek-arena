@@ -26,6 +26,7 @@ export default function RoomPage() {
   const [status, setStatus] = useState<string>("Preparing room...");
   const [error, setError] = useState<string | null>(null);
   const [inArena, setInArena] = useState(false);
+  const inArenaRef = useRef(false);
   const [remoteStates, setRemoteStates] = useState<Record<string, RemotePlayerState>>({});
   const [remotePaintTextures, setRemotePaintTextures] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, number>>({});
@@ -51,6 +52,7 @@ export default function RoomPage() {
   const arenaShellRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    inArenaRef.current = inArena;
     if (!inArena) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -135,7 +137,10 @@ export default function RoomPage() {
             const nextRoom = payload as unknown as Room;
             setRoom(nextRoom);
             const ph = nextRoom?.phase;
-            if (ph === "hiding" || ph === "seeking") setInArena(true);
+            if (ph === "hiding" || ph === "seeking") {
+              if (!inArenaRef.current) enterArena();
+              else setInArena(true);
+            }
             if (ph === "lobby") {
               setInArena(false);
               if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -325,7 +330,8 @@ export default function RoomPage() {
   function enterArena() {
     setInArena(true);
     window.requestAnimationFrame(() => {
-      void arenaShellRef.current?.requestFullscreen?.().catch(() => undefined);
+      const el = arenaShellRef.current;
+      if (el && !document.fullscreenElement) void el.requestFullscreen?.().catch(() => undefined);
     });
   }
 
@@ -446,7 +452,7 @@ export default function RoomPage() {
             <p className="muted small">Two players to start.</p>
 
             {inArena && (
-              <div ref={arenaShellRef} className="arena-shell mobile-arena" style={{ height: "min(70vh, 620px)", minHeight: 420, borderRadius: 8, overflow: "hidden", border: "1px solid #334155", position: "relative" }}>
+              <div ref={arenaShellRef} className="arena-shell mobile-arena">
                 <button className="arena-exit" aria-label="Exit arena" onClick={exitArena}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></svg></button>
                 <div className="arena-audio-dock"><MusicToggle /><SfxToggle /></div>
                 <div className="arena-voice-dock">{voicePanel}</div>
