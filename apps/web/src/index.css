@@ -93,7 +93,8 @@ a { color: inherit; text-decoration: none; }
 .touch-btn.active { background: rgba(15,118,110,0.95); border-color: #5eead4; }
 .touch-btn.fire { background: rgba(239,68,68,0.94); border-color: #fca5a5; min-width: 84px; }
 .arena-shell { width: 100%; height: min(70vh, 620px); min-height: 420px; border-radius: 8px; overflow: hidden; border: 1px solid #334155; position: relative; }
-.arena-shell:fullscreen, .arena-shell:-webkit-full-screen { width: 100vw !important; height: 100dvh !important; max-width: none !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: #050814; }
+.arena-shell.mobile-arena { position: fixed !important; inset: 56px 0 0 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; z-index: 8000; background: #050814; }
+.arena-shell:fullscreen, .arena-shell:-webkit-full-screen { width: 100vw !important; height: 100dvh !important; max-width: none !important; min-height: 0 !important; inset: 0 !important; border: 0 !important; border-radius: 0 !important; background: #050814; }
 .arena-shell:fullscreen .game-root, .arena-shell:-webkit-full-screen .game-root { inset: 0 !important; }
 .touch-joystick { position: relative; width: 132px; height: 132px; touch-action: none; }
 .touch-joystick-base { position: absolute; inset: 0; border-radius: 999px; background: rgba(10,16,30,0.42); border: 2px solid rgba(255,255,255,0.38); box-shadow: inset 0 0 0 12px rgba(255,255,255,0.05), 0 8px 20px rgba(0,0,0,0.3); }
@@ -118,6 +119,7 @@ a { color: inherit; text-decoration: none; }
   .card { padding: 14px; }
   .nav-inner { padding: 10px 12px; }
   .game-root { inset: 52px 0 0 0; }
+  .arena-shell.mobile-arena { inset: 52px 0 0 0 !important; }
   .game-panel { font-size: 12px; padding: 8px; }
   .game-topbar { font-size: 12px; gap: 6px; }
   .room-row { flex-direction: column; align-items: flex-start; }
@@ -162,6 +164,21 @@ a { color: inherit; text-decoration: none; }
   .touch-look { inset: 92px 0 110px 42%; }
 }
 
+
+/* Compact gameplay HUD */
+.compact-hud { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 10px; z-index: 60; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; pointer-events: auto; }
+.compact-hud-right { left: auto; right: 10px; }
+.hud-menu-btn { min-height: 38px; padding: 8px 14px; font-size: 12px; backdrop-filter: blur(8px); }
+.hud-chip { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; background: rgba(8,8,8,0.72); border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--text); backdrop-filter: blur(8px); }
+.hud-chip.good { color: #8ee9b5; border-color: rgba(81,216,138,0.35); }
+.hud-chip.warn { color: #ffd98a; border-color: rgba(255,176,0,0.35); }
+.hud-chip.bad { color: #ffb4ae; border-color: rgba(255,95,87,0.35); }
+.hud-chip.live { color: #080808; background: var(--accent); border-color: var(--accent); }
+.hud-menu-panel { position: absolute; top: calc(56px + env(safe-area-inset-top)); left: 10px; z-index: 70; width: min(460px, calc(100vw - 20px)); max-height: calc(100dvh - 84px - env(safe-area-inset-top)); overflow: auto; display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(10,10,10,0.94); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0,0,0,0.5); backdrop-filter: blur(12px); pointer-events: auto; }
+.hud-menu-right { left: auto; right: 10px; width: min(280px, calc(100vw - 20px)); }
+.hud-menu-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.compact-notice { top: 60px !important; max-width: min(560px, calc(100vw - 24px)); text-align: center; }
+.huntseek-overlay .game-crosshair { background: rgba(0,0,0,0.35); }
 
 /* Game-friendly UI polish */
 :root {
@@ -930,6 +947,10 @@ input:focus { outline: none; border-color: var(--accent); }
 }
 @media (max-width: 760px) {
   .nav-inner { padding: 12px 16px; gap: 8px; }
+  .compact-hud { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 72px; gap: 6px; }
+  .compact-hud-right { right: 8px; left: auto; }
+  .hud-chip { font-size: 10px; padding: 5px 8px; }
+  .hud-menu-panel { left: 8px; right: 8px; width: auto; top: calc(52px + env(safe-area-inset-top)); max-height: calc(100dvh - 70px - env(safe-area-inset-top)); }
   .brand { font-size: 13px; }
   .mobile-back { display: inline-flex; }
   .mobile-audio-dock, .arena-audio-dock { display: flex; }
@@ -964,7 +985,7 @@ input:focus { outline: none; border-color: var(--accent); }
   .landing-content { min-height: 100dvh; }
   .landing-hero { padding: 20px 28px; }
   .hero-poster { min-height: 220px; }
-  .arena-shell { height: 100dvh !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
+  .arena-shell.mobile-arena { inset: 0 !important; }
   .game-root { inset: 0; }
   .voice-bar { bottom: calc(4px + env(safe-area-inset-bottom)); }
 }

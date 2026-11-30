@@ -53,42 +53,42 @@ export function GameHUD() {
 
   return (
     <div className="game-overlay">
-      <div className="game-topbar huntseek-topbar practice-topbar">
-        <div><strong className="brand-pill">Hunt & Seek Practice</strong></div>
-        <div>Mode: {cameraMode}{locked ? " · Blended" : ""}</div>
-        <div>{pointerLocked ? "Mouse locked · Esc to unlock" : "Click to lock · Touch controls"}</div>
+      <div className="compact-hud">
+        <button className={`btn secondary hud-menu-btn ${toolsOpen ? "active" : ""}`} onPointerDown={() => toggleSheet("tools")}>{toolsOpen ? "Close" : "Menu"}</button>
+        <span className="hud-chip">Practice · {cameraMode}{locked ? " · Blended" : ""}</span>
+        <span className="hud-chip muted">{pointerLocked ? "Esc unlock" : "Click look"}</span>
       </div>
       <div className="game-crosshair">+</div>
       {locked && <div className="game-locked">BLENDED / CAMOUFLAGED</div>}
-      <button className={`mobile-sheet-toggle tools-toggle ${toolsOpen ? "active" : ""}`} aria-expanded={toolsOpen} onPointerDown={() => toggleSheet("tools")}>{toolsOpen ? "Close" : "Tools"}</button>
-      <div className={`game-panel ${toolsOpen ? "mobile-open" : ""}`}>
-
-        <div className="row">
-          <button className={`btn secondary ${cameraMode === "first" ? "active" : ""}`} onClick={() => setCameraMode("first")}>1P</button>
-          <button className={`btn secondary ${cameraMode === "third" ? "active" : ""}`} onClick={() => setCameraMode("third")}>3P</button>
-          <button className={`btn secondary ${cameraMode === "spectator" ? "active" : ""}`} onClick={() => setCameraMode("spectator")}>Spectator</button>
-          <button className="btn secondary" onClick={() => setLocked(!locked)}>Toggle Lock/Blend (L)</button>
-          <button className="btn" onClick={() => setPaintOpen(true)}>Paint & Pose (F)</button>
+      {toolsOpen && (
+        <div className="hud-menu-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="hud-menu-head"><strong>Practice Menu</strong><button className="btn secondary" onClick={() => toggleSheet("tools")}>Close</button></div>
+          <div className="row">
+            <button className={`btn secondary ${cameraMode === "first" ? "active" : ""}`} onClick={() => setCameraMode("first")}>1P</button>
+            <button className={`btn secondary ${cameraMode === "third" ? "active" : ""}`} onClick={() => setCameraMode("third")}>3P</button>
+            <button className={`btn secondary ${cameraMode === "spectator" ? "active" : ""}`} onClick={() => setCameraMode("spectator")}>Spectator</button>
+            <button className="btn secondary" onClick={() => setLocked(!locked)}>{locked ? "Unlock (L)" : "Lock/Blend (L)"}</button>
+            <button className="btn" onClick={() => { setPaintOpen(true); useGameStore.getState().setActiveSheet(null); }}>Paint & Pose (F)</button>
+          </div>
+          <div className="small muted">Paint, pose, move into place, then Lock to blend.</div>
+          <div className="palette-row">
+            {PALETTE.map((c) => (
+              <button key={c} className={`swatch ${paintColor === c ? "active" : ""}`} style={{ background: c }} onClick={() => setPaintColor(c)} title={c} />
+            ))}
+            <input className="color-pick" type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} title="Custom paint" />
+          </div>
+          <div className="pose-row">
+            {poseOptions.map((p) => (
+              <button key={p.id} className={`btn secondary pose-btn ${pose === p.id ? "active" : ""}`} onClick={() => setPose(p.id)}>{p.label}</button>
+            ))}
+          </div>
+          <div className="small muted">Desktop: WASD, mouse look, Space, Shift, C, 1/2/3, L, F. Mobile: joystick + look pad.</div>
+          <label className="small">Sensitivity {sensitivity.toFixed(3)}<input type="range" min={0.0005} max={0.006} step={0.0001} value={sensitivity} onChange={(e) => setSensitivity(parseFloat(e.target.value))} /></label>
+          <label className="small">FOV {fov}<input type="range" min={60} max={100} step={1} value={fov} onChange={(e) => setFov(parseInt(e.target.value, 10))} /></label>
+          <label className="small row"><input type="checkbox" checked={invertY} onChange={(e) => setInvertY(e.target.checked)} /> Invert Y</label>
+          <label className="small row"><input type="checkbox" checked={headBob} onChange={(e) => setHeadBob(e.target.checked)} /> Head bob (1P)</label>
         </div>
-        <div className="small muted">Meccha Hunt & Seek practice: paint your chameleon, choose a pose/form, move into place, then Lock to blend in like a prop.</div>
-        <div className="small" style={{ fontWeight: 600, marginTop: 4 }}>Paint & Blend</div>
-        <div className="palette-row" style={{ margin: "4px 0" }}>
-          {PALETTE.map((c) => (
-            <button key={c} className={`swatch ${paintColor === c ? "active" : ""}`} style={{ background: c }} onClick={() => setPaintColor(c)} title={c} />
-          ))}
-          <input className="color-pick" type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} title="Custom paint" />
-        </div>
-        <div className="pose-row" style={{ marginBottom: 6 }}>
-          {poseOptions.map((p) => (
-            <button key={p.id} className={`btn secondary pose-btn ${pose === p.id ? "active" : ""}`} onClick={() => setPose(p.id)}>{p.label}</button>
-          ))}
-        </div>
-        <div className="small muted">Desktop: WASD move, mouse look, Space jump, Shift sprint, C crouch, 1/2/3 camera, L lock/blend, F paint, G spectator follow. Mobile: joystick + look pad + buttons.</div>
-        <label className="small">Sensitivity {sensitivity.toFixed(3)}<input type="range" min={0.0005} max={0.006} step={0.0001} value={sensitivity} onChange={(e) => setSensitivity(parseFloat(e.target.value))} /></label>
-        <label className="small">FOV {fov}<input type="range" min={60} max={100} step={1} value={fov} onChange={(e) => setFov(parseInt(e.target.value, 10))} /></label>
-        <label className="small row"><input type="checkbox" checked={invertY} onChange={(e) => setInvertY(e.target.checked)} /> Invert Y</label>
-        <label className="small row"><input type="checkbox" checked={headBob} onChange={(e) => setHeadBob(e.target.checked)} /> Head bob (1P)</label>
-      </div>
+      )}
     </div>
   );
 }

@@ -372,6 +372,8 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   const ammo = useGameStore((s) => s.ammo);
   const gunReloading = useGameStore((s) => s.gunReloading);
   const gunSlowRemaining = useGameStore((s) => s.gunSlowRemaining);
+  void gunReloading;
+  void gunSlowRemaining;
   const paintOpen = useGameStore((s) => s.paintOpen);
   const setPaintOpen = useGameStore((s) => s.setPaintOpen);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
@@ -495,101 +497,80 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
         <ArenaScene room={room} meId={meId} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} shimmerIds={shimmerIds} shots={shots} send={send} myPoseRef={myPoseRef} bestTagRef={bestTagRef} onBest={(id) => setCanTagNow(!!id)} />
       </Canvas>
       <div className="game-overlay huntseek-overlay">
-        <button className={`mobile-sheet-toggle hud-toggle ${hudOpen ? "active" : ""}`} aria-expanded={hudOpen} onPointerDown={() => toggleSheet("hud")}>{hudOpen ? "Close" : "HUD"}</button>
-        {role === "hider" && myPlayer?.alive !== false && <button className={`mobile-sheet-toggle camo-toggle ${camoOpen ? "active" : ""}`} aria-expanded={camoOpen} onPointerDown={() => toggleSheet("camo")}>{camoOpen ? "Close" : "Blend"}</button>}
-        <div className={`game-topbar huntseek-topbar ${hudOpen ? "mobile-open" : ""}`}>
-
-          <div className="arena-hud-stats">
-            <strong className="brand-pill">BOJU BOJU ARENA</strong>
-            <button className="hud-icon-btn" onClick={() => void toggleFullscreen()} title="Toggle fullscreen">
-              {isFullscreen ? "EXIT FULL" : "FULL SCREEN"}
-            </button>
-            <span className="badge">Map: {mapDef.name}</span>
-            <span className={`badge ${phase === "seeking" ? "live" : ""}`}>Phase: {phase}{remaining != null ? ` ${remaining}s` : ""}</span>
-            <span className={`badge ${role === "seeker" ? "seeker" : role === "hider" ? "hider" : ""}`}>You: {role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}{myPlayer?.alive === false ? " (caught)" : ""}</span>
-          </div>
-          <div className="arena-hud-stats">
-            <span className="stat-chip bad">Hunters: {seekers}</span>
-            <span className="stat-chip good">Chameleons: {hidersAlive}</span>
-            <span className="stat-chip">Score: {scores[meId] ?? 0}</span>
-            {role === "seeker" && phase === "seeking" && (
+        <div className="compact-hud">
+          <button className={`btn secondary hud-menu-btn ${hudOpen ? "active" : ""}`} onPointerDown={() => toggleSheet("hud")}>{hudOpen ? "Close" : "Menu"}</button>
+          {role === "hider" && myPlayer?.alive !== false && <button className={`btn secondary hud-menu-btn ${camoOpen ? "active" : ""}`} onPointerDown={() => toggleSheet("camo")}>Blend</button>}
+          <span className={`hud-chip ${phase === "seeking" ? "live" : ""}`}>{phase}{remaining != null ? ` ${remaining}s` : ""}</span>
+          <span className="hud-chip">{role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}</span>
+          {role === "seeker" && phase === "seeking" && <span className={`hud-chip ${ammo <= 3 ? "bad" : ""}`}>Ammo {ammo}/12</span>}
+          {role === "hider" && <span className={`hud-chip ${camoScore >= 62 ? "good" : "warn"}`}>Blend {camoScore}</span>}
+        </div>
+        {(eventMsg || notice) && <div className="game-locked compact-notice">{eventMsg || notice}</div>}
+        {canTagNow && seekerCanTag && <div className="game-locked pulse-danger compact-notice" style={{ top: 96, background: "rgba(220,38,38,0.92)" }}>Target nearby! Aim & fire</div>}
+        <div className="game-crosshair">+</div>
+        {(hudOpen || camoOpen) && (
+          <div className="hud-menu-panel" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="hud-menu-head">
+              <strong>Arena Menu</strong>
+              <div className="row">
+                <button className="btn secondary" onClick={() => void toggleFullscreen()}>{isFullscreen ? "Exit Full" : "Full Screen"}</button>
+                <button className="btn secondary" onClick={() => setActiveSheet(null)}>Close</button>
+              </div>
+            </div>
+            <div className={`phase-banner ${phaseClass}`}><span>{statusText}</span>{(phase === "hiding" || phase === "seeking") && remaining != null && <strong className="phase-timer">{remaining}s</strong>}</div>
+            <div className="arena-hud-stats">
+              <span className="badge">Map: {mapDef.name}</span>
+              <span className="stat-chip bad">Hunters: {seekers}</span>
+              <span className="stat-chip good">Chameleons: {hidersAlive}</span>
+              <span className="stat-chip">Score: {scores[meId] ?? 0}</span>
+              <span className="stat-chip">Ping: {latency != null ? `${latency}ms` : "—"}</span>
+              {room.winner_team && <span className="stat-chip warn">Winner: {room.winner_team === "seekers" ? "Hunters" : "Chameleons"}</span>}
+            </div>
+            <div className="insight-strip mobile-open" style={{ position: "static", display: "flex" }}>
+              <span className="insight-live"><i /> LIVE</span>
+              <span>Online <b>{insights?.players_online ?? 0}</b></span>
+              <span>Hunts <b>{insights?.live_hunts ?? 0}</b></span>
+              <span>Rooms <b>{insights?.open_lobbies ?? 0}</b></span>
+            </div>
+            {role === "hider" && myPlayer?.alive !== false && (
               <>
-                <span className={`stat-chip ${ammo <= 3 ? "bad" : ""}`}>Ammo: {ammo}/12</span>
-                {gunReloading && <span className="stat-chip warn">Reloading...</span>}
-                {gunSlowRemaining > 0 && <span className="stat-chip bad">Miss penalty</span>}
+                <div className="camo-title">Paint & Blend {locked ? "(Locked)" : ""}</div>
+                <div className="palette-row">
+                  {PALETTE.map((c) => (
+                    <button key={c} className={`swatch ${paintColor === c ? "active" : ""}`} style={{ background: c }} onClick={() => setPaintColor(c)} title={c} />
+                  ))}
+                  <input className="color-pick" type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} title="Custom paint" />
+                </div>
+                <div className="pose-row">
+                  {poseOptions.map((p) => (
+                    <button key={p.id} className={`btn secondary pose-btn ${pose === p.id ? "active" : ""}`} onClick={() => setPose(p.id)}>{p.label}</button>
+                  ))}
+                </div>
+                <div className="pose-row disguise-row">
+                  <span className="disguise-label">Map forms</span>
+                  {disguiseOptions.map((d) => (
+                    <button key={d.id} className={`btn secondary pose-btn ${pose === d.id ? "active" : ""}`} onClick={() => setPose(d.id)}>{d.label}</button>
+                  ))}
+                </div>
+                <div className="pose-row">
+                  {SIZES.map((s) => (
+                    <button key={s.id} className={`btn secondary pose-btn ${hiderSize === s.id ? "active" : ""}`} onClick={() => setHiderSize(s.id as HiderSize)}>{s.label}</button>
+                  ))}
+                </div>
+                <div className="row">
+                  <button className={`btn ${locked ? "warn" : ""}`} onClick={() => setLocked(!locked)}>{locked ? "Unlock (L)" : "Lock/Blend (L)"}</button>
+                  <button className="btn secondary" onClick={() => requestWorldSample()}>Sample</button>
+                  {sampledWorldColor && <span className="swatch sampled" style={{ background: sampledWorldColor }} title={sampledWorldColor} />}
+                  <span className={`stat-chip ${camoScore >= 62 ? "good" : camoScore >= 40 ? "warn" : "bad"}`}>Blend {camoScore} · {camoLabel(camoScore)}</span>
+                </div>
+                <button className="btn" onClick={() => { setPaintOpen(true); setActiveSheet(null); }}>Paint & Pose (F)</button>
               </>
             )}
-            {room.winner_team && <span className="stat-chip warn">Winner: {room.winner_team === "seekers" ? "Hunters" : "Chameleons"}</span>}
-          </div>
-          <div className={`phase-banner ${phaseClass}`}>
-            <span>{statusText}</span>
-            {(phase === "hiding" || phase === "seeking") && remaining != null && <strong className="phase-timer">{remaining}s</strong>}
-          </div>
-        </div>
-        <div className={`insight-strip ${hudOpen ? "mobile-open" : ""}`}>
-          <span className="insight-live"><i /> LIVE INTEL</span>
-          <span>Online <b>{insights?.players_online ?? 0}</b></span>
-          <span>Hunts <b>{insights?.live_hunts ?? 0}</b></span>
-          <span>Rooms <b>{insights?.open_lobbies ?? 0}</b></span>
-          <span>Blend <b>{role === "hider" ? camoScore : "—"}</b></span>
-          <span>Ping <b className={(latency ?? 0) > 150 ? "bad-text" : "good-text"}>{latency != null ? `${latency}ms` : "—"}</b></span>
-        </div>
-        {(eventMsg || notice) && <div className="game-locked" style={{ top: 116 }}>{eventMsg || notice}</div>}
-        {canTagNow && seekerCanTag && <div className="game-locked pulse-danger" style={{ top: 158, background: "rgba(220,38,38,0.92)" }}>Target nearby! Aim & fire (Q pings for your team)</div>}
-        {seekerCanTag && (
-          <div className={`hunter-fire-guide ${hudOpen ? "mobile-sheet-open" : ""}`}>
-            <strong>HUNTER CONTROLS — AIM &amp; FIRE</strong>
-            <span className="hunter-guide-desktop">Left click to shoot • R reload • Right click or Q to ping teammates</span>
-            <span className="hunter-guide-mobile">Drag look area to aim • FIRE button to shoot • RELOAD button</span>
+            <div className="small muted">Desktop: WASD, mouse look, Space, Shift, C/Z, 1/2/3, L, F. Hunters: click shoot, R reload, Q/right-click ping. Chameleons: B decoy, V whistle.</div>
           </div>
         )}
-        <div className="game-crosshair">+</div>
-
-        {role === "hider" && myPlayer?.alive !== false && (
-          <div className={`camouflage-bar ${camoOpen ? "mobile-open" : ""}`}>
-
-            <div className="camo-title">Paint & Blend {locked ? "(Locked)" : ""}</div>
-            <div className="palette-row">
-              {PALETTE.map((c) => (
-                <button key={c} className={`swatch ${paintColor === c ? "active" : ""}`} style={{ background: c }} onClick={() => setPaintColor(c)} title={c} />
-              ))}
-              <input className="color-pick" type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} title="Custom paint" />
-            </div>
-            <div className="pose-row">
-              {poseOptions.map((p) => (
-                <button key={p.id} className={`btn secondary pose-btn ${pose === p.id ? "active" : ""}`} onClick={() => setPose(p.id)}>{p.label}</button>
-              ))}
-            </div>
-            <div className="pose-row disguise-row">
-              <span className="disguise-label">Map forms</span>
-              {disguiseOptions.map((d) => (
-                <button key={d.id} className={`btn secondary pose-btn ${pose === d.id ? "active" : ""}`} onClick={() => setPose(d.id)}>{d.label}</button>
-              ))}
-            </div>
-            <div className="pose-row">
-              {SIZES.map((s) => (
-                <button key={s.id} className={`btn secondary pose-btn ${hiderSize === s.id ? "active" : ""}`} onClick={() => setHiderSize(s.id as HiderSize)}>{s.label}</button>
-              ))}
-            </div>
-            <div className="row">
-              <button className={`btn ${locked ? "warn" : ""}`} onClick={() => setLocked(!locked)}>{locked ? "Unlock / Move (L)" : "Lock / Blend (L)"}</button>
-              <button className="btn secondary" onClick={() => requestWorldSample()}>Sample surface</button>
-              {sampledWorldColor && <span className="swatch sampled" style={{ background: sampledWorldColor }} title={sampledWorldColor} />}
-              <span className={`stat-chip ${camoScore >= 62 ? "good" : camoScore >= 40 ? "warn" : "bad"}`}>Blend {camoScore} · {camoLabel(camoScore)}</span>
-            </div>
-            <div className="row">
-              <button className="btn" onClick={() => setPaintOpen(true)}>Paint & Pose (F)</button>
-              <span className="small muted camo-hint">Sample, paint, fold into a local prop, then Lock.</span>
-            </div>
-          </div>
-        )}
-
-          <div className="game-panel arena-panel huntseek-panel">
-            <div className="small muted">Desktop: WASD move, mouse look, Space jump, Shift sprint, C crouch, Z prone, 1/2/3 camera, L lock/blend, F paint, G spectator follow. Hunters: left click shoot, R reload, right click/Q spot ping.</div>
-            <div className="small muted">Chameleons: F paint, B place painted decoy (max 3), V whistle to reset the forced-taunt timer. Hunters: spot anything odd, aim and shoot — missed shots cost ammo and slow you down; decoys waste ammo but are not hiders.</div>
-          </div>
-          <PaintPanel open={paintOpen && role === "hider" && phase !== "seeking"} onClose={() => setPaintOpen(false)} onApply={handlePaintApply} />
-        </div>
+        <PaintPanel open={paintOpen && role === "hider" && phase !== "seeking"} onClose={() => setPaintOpen(false)} onApply={handlePaintApply} />
+      </div>
         <VirtualControls layout={role === "seeker" ? "seeker" : "hider"} mapId={room.map_id} showCombat={role === "seeker" && seekerCanTag} showPaint={role === "hider" && phase !== "seeking" && myPlayer?.alive !== false} showTricks={role === "hider" && myPlayer?.alive !== false && phase !== "ended"} onDecoy={() => send("decoy.place", {})} onWhistle={() => send("hider.whistle")} />
       </div>
   );

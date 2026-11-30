@@ -447,6 +447,7 @@ export default function RoomPage() {
                 <button className="btn" onClick={() => { playSfx("join"); enterArena(); }}>Enter Arena · Full Screen</button>
               )}
               {inArena && <button className="btn secondary" onClick={exitArena}>Exit Arena View</button>}
+              {inArena && <button className="btn secondary" onClick={() => { const el = arenaShellRef.current; if (el && !document.fullscreenElement) void el.requestFullscreen?.().catch(() => undefined); }}>Full Screen</button>}
               <Link className="btn secondary" to="/play">Greybox Sandbox</Link>
             </div>
             <p className="muted small">Two players to start.</p>

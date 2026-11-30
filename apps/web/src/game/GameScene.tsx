@@ -50,12 +50,19 @@ export function GameScene() {
   const mapsOpen = activeSheet === "map";
   return (
     <div className="game-root">
-      <button className={`mobile-sheet-toggle map-toggle ${mapsOpen ? "active" : ""}`} aria-expanded={mapsOpen} onPointerDown={() => toggleSheet("map")}>{mapsOpen ? "Close" : "Maps"}</button>
-      <div className={`practice-map-picker ${mapsOpen ? "mobile-open" : ""}`}>
-        {MAPS.map((m) => (
-          <button key={m.id} className={`btn secondary ${mapId === m.id ? "active" : ""}`} onClick={() => { setSandbox(m.id); setActiveSheet(null); }}>{m.name}</button>
-        ))}
+      <div className="compact-hud compact-hud-right">
+        <button className={`btn secondary hud-menu-btn ${mapsOpen ? "active" : ""}`} aria-expanded={mapsOpen} onPointerDown={() => toggleSheet("map")}>{mapsOpen ? "Close" : "Maps"}</button>
       </div>
+      {mapsOpen && (
+        <div className="hud-menu-panel hud-menu-right" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="hud-menu-head"><strong>Practice Maps</strong><button className="btn secondary" onClick={() => setActiveSheet(null)}>Close</button></div>
+          <div className="stack">
+            {MAPS.map((m) => (
+              <button key={m.id} className={`btn secondary ${mapId === m.id ? "active" : ""}`} onClick={() => { setSandbox(m.id); setActiveSheet(null); }}>{m.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Canvas shadows camera={{ fov: 75, position: [0, 4, 24] }} onPointerDown={(e) => {
         if (isTouchLikeEvent(e)) {
