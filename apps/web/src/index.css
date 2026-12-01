@@ -93,7 +93,8 @@ a { color: inherit; text-decoration: none; }
 .touch-btn.active { background: rgba(15,118,110,0.95); border-color: #5eead4; }
 .touch-btn.fire { background: rgba(239,68,68,0.94); border-color: #fca5a5; min-width: 84px; }
 .arena-shell { width: 100%; height: min(70vh, 620px); min-height: 420px; border-radius: 8px; overflow: hidden; border: 1px solid #334155; position: relative; }
-.arena-shell.mobile-arena { position: fixed !important; inset: 56px 0 0 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; z-index: 8000; background: #050814; }
+.arena-shell.mobile-arena { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; z-index: 8000; background: #050814; }
+.arena-shell.mobile-arena .arena-exit { display: inline-flex; position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; z-index: 9999; }
 .arena-shell:fullscreen, .arena-shell:-webkit-full-screen { width: 100vw !important; height: 100dvh !important; max-width: none !important; min-height: 0 !important; inset: 0 !important; border: 0 !important; border-radius: 0 !important; background: #050814; }
 .arena-shell:fullscreen .game-root, .arena-shell:-webkit-full-screen .game-root { inset: 0 !important; }
 .touch-joystick { position: relative; width: 132px; height: 132px; touch-action: none; }
@@ -119,7 +120,6 @@ a { color: inherit; text-decoration: none; }
   .card { padding: 14px; }
   .nav-inner { padding: 10px 12px; }
   .game-root { inset: 52px 0 0 0; }
-  .arena-shell.mobile-arena { inset: 52px 0 0 0 !important; }
   .game-panel { font-size: 12px; padding: 8px; }
   .game-topbar { font-size: 12px; gap: 6px; }
   .room-row { flex-direction: column; align-items: flex-start; }
@@ -948,6 +948,7 @@ input:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 760px) {
   .nav-inner { padding: 12px 16px; gap: 8px; }
   .compact-hud { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 72px; gap: 6px; }
+  .arena-shell.mobile-arena .compact-hud { left: 52px; }
   .compact-hud-right { right: 8px; left: auto; }
   .hud-chip { font-size: 10px; padding: 5px 8px; }
   .hud-menu-panel { left: 8px; right: 8px; width: auto; top: calc(52px + env(safe-area-inset-top)); max-height: calc(100dvh - 70px - env(safe-area-inset-top)); }

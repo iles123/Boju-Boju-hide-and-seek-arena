@@ -276,8 +276,7 @@ function ArenaScene({ room, meId, myPlayer, remoteStates, remotePaintTextures, d
         )}
         {others.map((s) => {
           const shimmer = (shimmerIds[s.user_id || ""] ?? 0) > Date.now();
-          const blended = !!s.locked && (s.camoScore ?? 0) >= 62;
-          return <RemotePlayer key={s.user_id || "remote"} state={s} label={s.username || (s.user_id || "?").slice(0, 6)} paintTexture={remotePaintTextures[s.user_id || ""]} shimmer={shimmer} hideTag={role === "seeker" && blended && !shimmer} />;
+          return <RemotePlayer key={s.user_id || "remote"} state={s} label={s.username || (s.user_id || "?").slice(0, 6)} paintTexture={remotePaintTextures[s.user_id || ""]} shimmer={shimmer} hideTag={role === "seeker" && s.team === "hider" && !shimmer} />;
         })}
         {decoys.map((d) => <DecoyPlayer key={d.id || `${d.owner_id}-${d.x}-${d.z}`} decoy={d} paintTexture={d.dataUrl || (d.owner_id ? remotePaintTextures[d.owner_id] : undefined)} />)}
         <TagDetector enabled={seekerCanTag} myPoseRef={myPoseRef} remoteStates={remoteStates} players={room.players} bestRef={bestTagRef} onBest={onBest} />
