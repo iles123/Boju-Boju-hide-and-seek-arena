@@ -170,6 +170,16 @@ export default function LandingPage() {
           </div>
         </section>
         <LiveCard user={user} />
+        <section className="card support-card" aria-label="Support contact">
+          <div className="hero-copy">
+            <div className="hero-badge">Support</div>
+            <p className="hero-lead">Need help with your account, a room, or gameplay?</p>
+          </div>
+          <div className="row">
+            <a className="btn secondary" href="mailto:dejotammy@gmail.com">dejotammy@gmail.com</a>
+            <a className="btn secondary" href="tel:+234707315126">+234 707315126</a>
+          </div>
+        </section>
       </div>
     </div>
   );

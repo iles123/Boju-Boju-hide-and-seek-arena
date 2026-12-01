@@ -30,6 +30,10 @@
 - iPhone/Safari: tap Share > Add to Home Screen.
 - Launch from the home screen to get the full-screen standalone app in landscape.
 
+## Support
+- Email: dejotammy@gmail.com
+- Phone: +234 707315126
+
 ## Local development (no Docker)
 Prereqs: Node.js 18+, Python 3.11+.
 
