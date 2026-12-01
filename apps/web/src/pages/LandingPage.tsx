@@ -13,6 +13,25 @@ const EMPTY_ARENA_STATS: ArenaStats = {
   registered_players: 0,
 };
 
+function CopyContact({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      window.prompt("Copy support contact", value);
+    }
+  }
+
+  return (
+    <button className="btn secondary" type="button" onClick={() => void copy()} aria-label={`Copy ${label}`}>
+      {copied ? `Copied: ${label}` : label}
+    </button>
+  );
+}
+
 export function AnimatedGameBg({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`landing-bg ${compact ? "auth-bg" : ""}`} aria-hidden="true">
@@ -176,8 +195,8 @@ export default function LandingPage() {
             <p className="hero-lead">Need help with your account, a room, or gameplay?</p>
           </div>
           <div className="row">
-            <a className="btn secondary" href="mailto:dejotammy@gmail.com">dejotammy@gmail.com</a>
-            <a className="btn secondary" href="tel:+234707315126">+234 707315126</a>
+            <CopyContact label="dejotammy@gmail.com" value="dejotammy@gmail.com" />
+            <CopyContact label="+234 707315126" value="+234 707315126" />
           </div>
         </section>
       </div>
