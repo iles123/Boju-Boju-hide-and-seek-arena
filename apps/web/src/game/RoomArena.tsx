@@ -317,7 +317,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   const bestTagRef = useRef<string | null>(null);
   const paintUploadedRef = useRef(false);
   const [eventMsg, setEventMsg] = useState<string | null>(null);
-  const [canTagNow, setCanTagNow] = useState(false);
+
   const [now, setNow] = useState(Date.now());
   const activeSheet = useGameStore((s) => s.activeSheet);
   const toggleSheet = useGameStore((s) => s.toggleSheet);
@@ -325,7 +325,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   const camoOpen = activeSheet === "camo";
   const hudOpen = activeSheet === "hud";
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [insights, setInsights] = useState<ArenaStats | null>(null);
+  const [, setInsights] = useState<ArenaStats | null>(null);
   const lastTickRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -373,8 +373,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   const ammo = useGameStore((s) => s.ammo);
   const gunReloading = useGameStore((s) => s.gunReloading);
   const gunSlowRemaining = useGameStore((s) => s.gunSlowRemaining);
-  void gunReloading;
-  void gunSlowRemaining;
+
   const paintOpen = useGameStore((s) => s.paintOpen);
   const setPaintOpen = useGameStore((s) => s.setPaintOpen);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
@@ -495,18 +494,13 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   return (
     <div className="game-root arena-root huntseek-root" style={{ position: "relative", inset: 0, height: "100%" }} onPointerDown={onPointerDown}>
       <Canvas shadows camera={{ fov: 75, position: [0, 4, 24] }}>
-        <ArenaScene room={room} meId={meId} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} shimmerIds={shimmerIds} shots={shots} send={send} myPoseRef={myPoseRef} bestTagRef={bestTagRef} onBest={(id) => setCanTagNow(!!id)} />
+        <ArenaScene room={room} meId={meId} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} shimmerIds={shimmerIds} shots={shots} send={send} myPoseRef={myPoseRef} bestTagRef={bestTagRef} onBest={() => undefined} />
       </Canvas>
       <div className="game-overlay huntseek-overlay">
         <div className="compact-hud">
           <button className={`btn secondary hud-menu-btn ${hudOpen ? "active" : ""}`} onPointerDown={() => toggleSheet("hud")}>{hudOpen ? "Close" : "Menu"}</button>
-          <span className={`hud-chip hud-chip-hide-mobile ${phase === "seeking" ? "live" : ""}`}>{phase}{remaining != null ? ` ${remaining}s` : ""}</span>
-          <span className="hud-chip hud-chip-hide-mobile">{role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}</span>
-          {role === "seeker" && phase === "seeking" && <span className={`hud-chip hud-chip-hide-mobile ${ammo <= 3 ? "bad" : ""}`}>Ammo {ammo}/12</span>}
-          {role === "hider" && <span className={`hud-chip hud-chip-hide-mobile ${camoScore >= 62 ? "good" : "warn"}`}>Blend {camoScore}</span>}
         </div>
         {(eventMsg || notice) && <div className="game-locked compact-notice">{eventMsg || notice}</div>}
-        {canTagNow && seekerCanTag && <div className="game-locked pulse-danger compact-notice" style={{ top: 96, background: "rgba(220,38,38,0.92)" }}>Target nearby! Aim & fire</div>}
         <div className="game-crosshair">+</div>
         {(hudOpen || camoOpen) && (
           <div className="hud-menu-panel" onPointerDown={(e) => e.stopPropagation()}>
@@ -522,17 +516,15 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
             <div className={`phase-banner ${phaseClass}`}><span>{statusText}</span>{(phase === "hiding" || phase === "seeking") && remaining != null && <strong className="phase-timer">{remaining}s</strong>}</div>
             <div className="arena-hud-stats">
               <span className="badge">Map: {mapDef.name}</span>
+              <span className={`badge ${role === "seeker" ? "seeker" : "hider"}`}>You: {role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}</span>
               <span className="stat-chip bad">Hunters: {seekers}</span>
               <span className="stat-chip good">Chameleons: {hidersAlive}</span>
               <span className="stat-chip">Score: {scores[meId] ?? 0}</span>
+              {role === "seeker" && phase === "seeking" && <span className={`stat-chip ${ammo <= 3 ? "bad" : ""}`}>Ammo: {ammo}/12</span>}
+              {gunReloading && <span className="stat-chip warn">Reloading</span>}
+              {gunSlowRemaining > 0 && <span className="stat-chip bad">Miss penalty</span>}
               <span className="stat-chip">Ping: {latency != null ? `${latency}ms` : "—"}</span>
               {room.winner_team && <span className="stat-chip warn">Winner: {room.winner_team === "seekers" ? "Hunters" : "Chameleons"}</span>}
-            </div>
-            <div className="insight-strip mobile-open" style={{ position: "static", display: "flex" }}>
-              <span className="insight-live"><i /> LIVE</span>
-              <span>Online <b>{insights?.players_online ?? 0}</b></span>
-              <span>Hunts <b>{insights?.live_hunts ?? 0}</b></span>
-              <span>Rooms <b>{insights?.open_lobbies ?? 0}</b></span>
             </div>
             {role === "hider" && myPlayer?.alive !== false && (
               <>

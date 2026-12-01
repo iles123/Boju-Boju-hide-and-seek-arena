@@ -5,8 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { RoomArena } from "../game/RoomArena";
 import { useGameStore } from "../game/store";
 import { RoomVoice, type VoiceSignal } from "../components/RoomVoice";
-import { MusicToggle } from "../components/MusicToggle";
-import { SfxToggle } from "../components/SfxToggle";
+
 import { playSfx } from "../lib/sound";
 
 type WsMsg = { type?: string; roomId?: string; from?: string; payload?: unknown };
@@ -455,8 +454,7 @@ export default function RoomPage() {
             {inArena && (
               <div ref={arenaShellRef} className="arena-shell mobile-arena">
                 <button className="arena-exit" aria-label="Exit arena" onClick={exitArena}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></svg></button>
-                <div className="arena-audio-dock"><MusicToggle /><SfxToggle /></div>
-                <div className="arena-voice-dock">{voicePanel}</div>
+
                 <RoomArena room={room} meId={user?.id || ""} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} scores={scores} shimmerIds={shimmerIds} shots={shots} notice={roundEvent} latency={latencyMs} send={send} />
               </div>
             )}
