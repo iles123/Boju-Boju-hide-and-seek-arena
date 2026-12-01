@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { Html } from "@react-three/drei";
@@ -299,7 +299,7 @@ function isTouchLikeEvent(e: React.PointerEvent | PointerEvent | unknown) {
   return pe?.pointerType === "touch" || pe?.pointerType === "pen";
 }
 
-export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextures, decoys, scores, shimmerIds, shots, notice, latency, send }: {
+export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextures, decoys, scores, shimmerIds, shots, notice, latency, send, voicePanel }: {
   room: Room;
   meId: string;
   myPlayer: RoomPlayer | null;
@@ -312,6 +312,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
   notice?: string | null;
   latency?: number | null;
   send: (type: string, payload?: unknown) => void;
+  voicePanel?: ReactNode;
 }) {
   const myPoseRef = useRef<PlayerPose | null>(null);
   const bestTagRef = useRef<string | null>(null);
@@ -513,6 +514,7 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
                 <button className="btn secondary" onClick={() => setActiveSheet(null)}>Close</button>
               </div>
             </div>
+            {voicePanel && <div className="hud-menu-voice">{voicePanel}</div>}
             <div className={`phase-banner ${phaseClass}`}><span>{statusText}</span>{(phase === "hiding" || phase === "seeking") && remaining != null && <strong className="phase-timer">{remaining}s</strong>}</div>
             <div className="arena-hud-stats">
               <span className="badge">Map: {mapDef.name}</span>

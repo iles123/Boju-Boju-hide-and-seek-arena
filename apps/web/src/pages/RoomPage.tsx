@@ -5,7 +5,6 @@ import { useAuth } from "../context/AuthContext";
 import { RoomArena } from "../game/RoomArena";
 import { useGameStore } from "../game/store";
 import { RoomVoice, type VoiceSignal } from "../components/RoomVoice";
-
 import { playSfx } from "../lib/sound";
 
 type WsMsg = { type?: string; roomId?: string; from?: string; payload?: unknown };
@@ -452,10 +451,9 @@ export default function RoomPage() {
             <p className="muted small">Two players to start.</p>
 
             {inArena && (
-              <div ref={arenaShellRef} className="arena-shell mobile-arena">
+              <div ref={arenaShellRef} className="arena-shell mobile-arena" onPointerDown={() => { const el = arenaShellRef.current; if (el && !document.fullscreenElement) void el.requestFullscreen?.().catch(() => undefined); }}>
                 <button className="arena-exit" aria-label="Exit arena" onClick={exitArena}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></svg></button>
-
-                <RoomArena room={room} meId={user?.id || ""} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} scores={scores} shimmerIds={shimmerIds} shots={shots} notice={roundEvent} latency={latencyMs} send={send} />
+                <RoomArena room={room} meId={user?.id || ""} myPlayer={myPlayer} remoteStates={remoteStates} remotePaintTextures={remotePaintTextures} decoys={decoys} scores={scores} shimmerIds={shimmerIds} shots={shots} notice={roundEvent} latency={latencyMs} send={send} voicePanel={voicePanel} />
               </div>
             )}
 

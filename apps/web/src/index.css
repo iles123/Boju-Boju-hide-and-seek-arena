@@ -936,8 +936,7 @@ input:focus { outline: none; border-color: var(--accent); }
 .mobile-audio-dock .music-label, .mobile-audio-dock .sfx-label, .arena-audio-dock .music-label, .arena-audio-dock .sfx-label { display: none; }
 .arena-exit { display: none; width: 38px; height: 38px; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--line); background: rgba(8,8,8,0.9); color: var(--text); }
 .arena-exit svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.arena-voice-dock { position: absolute; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9998; width: min(420px, calc(100% - 16px)); pointer-events: none; }
-.arena-voice-dock .voice-bar { position: relative; left: auto; bottom: auto; transform: none; width: 100%; pointer-events: auto; }
+.hud-menu-voice .voice-bar { position: relative; left: auto; bottom: auto; transform: none; width: 100%; margin: 8px 0; z-index: 1; box-shadow: none; }
 @media (max-width: 1100px) {
   .nav-inner, .landing-content, .page { padding-left: 20px; padding-right: 20px; }
   .landing-hero { grid-template-columns: 1fr; }
@@ -951,11 +950,10 @@ input:focus { outline: none; border-color: var(--accent); }
   .arena-shell.mobile-arena .compact-hud { left: 52px; right: 8px; }
   .compact-hud-right { right: 8px; left: auto; }
   .hud-chip { font-size: 10px; padding: 5px 8px; }
-  .hud-chip-hide-mobile, .arena-audio-dock { display: none !important; }
+  .hud-chip-hide-mobile, .arena-audio-dock, .mobile-audio-dock { display: none !important; }
   .hud-menu-panel { left: 8px; right: 8px; width: auto; top: calc(52px + env(safe-area-inset-top)); max-height: calc(100dvh - 70px - env(safe-area-inset-top)); }
   .brand { font-size: 13px; }
   .mobile-back { display: inline-flex; }
-  .mobile-audio-dock, .arena-audio-dock { display: flex; }
   .nav-links .music-toggle, .nav-links .sfx-toggle { display: none; }
 
   .arena-exit { display: inline-flex; position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; z-index: 9999; }
