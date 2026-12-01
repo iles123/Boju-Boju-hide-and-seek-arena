@@ -23,6 +23,7 @@ export function PaintPanel({
   onApply?: (dataUrl: string, completeness: number) => void;
 }) {
   const { paintColor, setPaintColor, pose, setPose, hiderSize, setHiderSize, holdUpHelper, setHoldUpHelper } = useGameStore();
+  const setSampledWorldColor = useGameStore((s) => s.setSampledWorldColor);
   const [tool, setTool] = useState<Tool>("brush");
   const [brushSize, setBrushSize] = useState(18);
   const [softness, setSoftness] = useState(0.4);
@@ -59,6 +60,7 @@ export function PaintPanel({
   const getCtx = () => canvasRef.current?.getContext("2d") || null;
 
   const rememberColor = (hex: string) => {
+    setSampledWorldColor(null);
     setPaintColor(hex);
     setRecent((r) => [hex, ...r.filter((c) => c !== hex)].slice(0, 12));
   };
@@ -234,7 +236,7 @@ export function PaintPanel({
               <span className="code">{paintColor}</span>
             </div>
             <div className="palette-row">
-              {recent.map(c => <button key={c} className={`swatch ${paintColor===c?"active":""}`} style={{background:c}} onClick={()=>setPaintColor(c)} title={c} />)}
+                {recent.map(c => <button key={c} className={`swatch ${paintColor===c?"active":""}`} style={{background:c}} onClick={()=>rememberColor(c)} title={c} />)}
             </div>
             <div className="small" style={{marginTop:6}}><strong>Pose Wheel</strong> ({poseList.length})</div>
             <div className="pose-grid">

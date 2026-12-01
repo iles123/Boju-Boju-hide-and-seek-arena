@@ -12,6 +12,8 @@ import { SpectatorRig } from "./components/SpectatorRig";
 import { MouseLook } from "./MouseLook";
 import { VirtualControls } from "./VirtualControls";
 import { useGameStore, type HiderPose } from "./store";
+import { MusicToggle } from "../components/MusicToggle";
+import { SfxToggle } from "../components/SfxToggle";
 import { camoLabel, canvasFromDataUrl, computeCamoScore, createRegionTextures, disguiseKindForPose, getDisguises, getPose, getSizeScale, POSES, SIZES, type HiderSize } from "./paint";
 import { PaintPanel, EyedropperSampler } from "./PaintPanel";
 
@@ -498,11 +500,10 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
       <div className="game-overlay huntseek-overlay">
         <div className="compact-hud">
           <button className={`btn secondary hud-menu-btn ${hudOpen ? "active" : ""}`} onPointerDown={() => toggleSheet("hud")}>{hudOpen ? "Close" : "Menu"}</button>
-          {role === "hider" && myPlayer?.alive !== false && <button className={`btn secondary hud-menu-btn ${camoOpen ? "active" : ""}`} onPointerDown={() => toggleSheet("camo")}>Blend</button>}
-          <span className={`hud-chip ${phase === "seeking" ? "live" : ""}`}>{phase}{remaining != null ? ` ${remaining}s` : ""}</span>
-          <span className="hud-chip">{role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}</span>
-          {role === "seeker" && phase === "seeking" && <span className={`hud-chip ${ammo <= 3 ? "bad" : ""}`}>Ammo {ammo}/12</span>}
-          {role === "hider" && <span className={`hud-chip ${camoScore >= 62 ? "good" : "warn"}`}>Blend {camoScore}</span>}
+          <span className={`hud-chip hud-chip-hide-mobile ${phase === "seeking" ? "live" : ""}`}>{phase}{remaining != null ? ` ${remaining}s` : ""}</span>
+          <span className="hud-chip hud-chip-hide-mobile">{role === "seeker" ? "Hunter" : role === "hider" ? "Chameleon" : role}</span>
+          {role === "seeker" && phase === "seeking" && <span className={`hud-chip hud-chip-hide-mobile ${ammo <= 3 ? "bad" : ""}`}>Ammo {ammo}/12</span>}
+          {role === "hider" && <span className={`hud-chip hud-chip-hide-mobile ${camoScore >= 62 ? "good" : "warn"}`}>Blend {camoScore}</span>}
         </div>
         {(eventMsg || notice) && <div className="game-locked compact-notice">{eventMsg || notice}</div>}
         {canTagNow && seekerCanTag && <div className="game-locked pulse-danger compact-notice" style={{ top: 96, background: "rgba(220,38,38,0.92)" }}>Target nearby! Aim & fire</div>}
@@ -512,6 +513,8 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
             <div className="hud-menu-head">
               <strong>Arena Menu</strong>
               <div className="row">
+                <MusicToggle />
+                <SfxToggle />
                 <button className="btn secondary" onClick={() => void toggleFullscreen()}>{isFullscreen ? "Exit Full" : "Full Screen"}</button>
                 <button className="btn secondary" onClick={() => setActiveSheet(null)}>Close</button>
               </div>
@@ -536,9 +539,9 @@ export function RoomArena({ room, meId, myPlayer, remoteStates, remotePaintTextu
                 <div className="camo-title">Paint & Blend {locked ? "(Locked)" : ""}</div>
                 <div className="palette-row">
                   {PALETTE.map((c) => (
-                    <button key={c} className={`swatch ${paintColor === c ? "active" : ""}`} style={{ background: c }} onClick={() => setPaintColor(c)} title={c} />
+                    <button key={c} className={`swatch ${paintColor === c ? "active" : ""}`} style={{ background: c }} onClick={() => { useGameStore.getState().setSampledWorldColor(null); setPaintColor(c); }} title={c} />
                   ))}
-                  <input className="color-pick" type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} title="Custom paint" />
+                  <input className="color-pick" type="color" value={paintColor} onChange={(e) => { useGameStore.getState().setSampledWorldColor(null); setPaintColor(e.target.value); }} title="Custom paint" />
                 </div>
                 <div className="pose-row">
                   {poseOptions.map((p) => (
